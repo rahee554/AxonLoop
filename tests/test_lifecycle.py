@@ -67,7 +67,7 @@ class Lifecycle(unittest.TestCase):
     def test_second_test_run_refused_while_lock_held(self):
         (self.root / 'tasks.json').write_text(json.dumps({'id': 'LOCK-T', 'tasks': ['NEW-1'], 'argv': [sys.executable, '-c', 'print(1)'], 'paths': ['tasks.json'], 'required': False}))
         self.fl('quality', 'register', self.root / 'tasks.json')
-        logs = self.root / '.forgeloop' / 'logs'; logs.mkdir(parents=True, exist_ok=True)
+        logs = self.root / '.axonloop' / 'logs'; logs.mkdir(parents=True, exist_ok=True)
         # The lock names this test process, which is alive: a live holder must block the run.
         (logs / 'test.lock').write_text(json.dumps({'test': 'OTHER', 'pid': os.getpid(), 'child': None, 'started': 'now'}), encoding='utf-8')
         r = self.fl('quality', 'run', 'LOCK-T', ok=False)

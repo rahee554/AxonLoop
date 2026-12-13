@@ -1,5 +1,5 @@
 import support
-support.require_full()  # slow end-to-end: set FORGELOOP_FULL_TESTS=1 to run
+support.require_full()  # slow end-to-end: set AXONLOOP_FULL_TESTS=1 to run
 import json, os, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
@@ -8,14 +8,14 @@ SRC = Path(__file__).resolve().parents[1] / 'src'
 
 class LearnTest(unittest.TestCase):
     def run_fl(self, *args):
-        r = subprocess.run([sys.executable, '-m', 'forgeloop', 'learn', *args], env=self.env, capture_output=True, text=True, timeout=60)
+        r = subprocess.run([sys.executable, '-m', 'axonloop', 'learn', *args], env=self.env, capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(); root = Path(self.tmp.name)
-        (root / '.forgeloop').mkdir()
-        self.env = {**os.environ, 'PYTHONPATH': str(SRC), 'FORGELOOP_PROJECT': str(root), 'FORGELOOP_HOME': str(root / 'home')}
+        (root / '.axonloop').mkdir()
+        self.env = {**os.environ, 'PYTHONPATH': str(SRC), 'AXONLOOP_PROJECT': str(root), 'AXONLOOP_HOME': str(root / 'home')}
 
     def tearDown(self): self.tmp.cleanup()
 

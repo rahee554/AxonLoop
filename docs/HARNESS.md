@@ -1,25 +1,25 @@
-<p align="center"><img src="../src/forgeloop/dashboard/assets/logo.svg" alt="ForgeLoop" width="420"></p>
+<p align="center"><img src="../src/axonloop/dashboard/assets/logo.svg" alt="AxonLoop" width="420"></p>
 
-# How ForgeLoop is laid out
+# How AxonLoop is laid out
 
-ForgeLoop is the project-management harness your AI coding agent uses to plan, build, test, review and commit a project. **It is not your application.** Since 0.6 the engine is installed once per machine; a project keeps only its data and a small launcher.
+AxonLoop is the project-management harness your AI coding agent uses to plan, build, test, review and commit a project. **It is not your application.** Since 0.6 the engine is installed once per machine; a project keeps only its data and a small launcher.
 
-- **People:** run `forgeloop.cmd dashboard` (Linux/macOS: `python .forgeloop/fl.py dashboard`) to watch progress, or `forgeloop.cmd` for a menu.
-- **Agents:** start from [`AGENTS.md`](../AGENTS.md) in the project root. Never read `.forgeloop/` wholesale.
+- **People:** run `axonloop.cmd dashboard` (Linux/macOS: `python .axonloop/fl.py dashboard`) to watch progress, or `axonloop.cmd` for a menu.
+- **Agents:** start from [`AGENTS.md`](../AGENTS.md) in the project root. Never read `.axonloop/` wholesale.
 
 ## Layout
 
 ```text
-~/.forgeloop/                      machine-wide (FORGELOOP_HOME overrides)
-  engines/<version>/forgeloop/     an engine, side by side; engines/current.txt names the newest setup
-  bin/forgeloop(.cmd)              global command: defers to a project's fl.py, else the current engine
+~/.axonloop/                      machine-wide (AXONLOOP_HOME overrides)
+  engines/<version>/axonloop/     an engine, side by side; engines/current.txt names the newest setup
+  bin/axonloop(.cmd)              global command: defers to a project's fl.py, else the current engine
   projects.json                    registry of projects for the hub and switcher
 
 your-project/
   AGENTS.md                  shared agent contract (link index)
-  forgeloop.cmd              shim for .forgeloop/fl.py
+  axonloop.cmd              shim for .axonloop/fl.py
   .claude/                   Claude Code: CLAUDE.md, settings.json (hooks call fl.py), chosen agents/ and skills/
-  .forgeloop/
+  .axonloop/
     fl.py                    launcher: runs the engine version pinned in VERSION
     VERSION                  pinned engine version
     source.json installed.json   where the install came from; hashes of managed files (safe updates)
@@ -28,14 +28,14 @@ your-project/
     project/history/         archived older events (JSON lines)
     docs/protocols/          short agent procedures, loaded one at a time
     docs/templates/          input examples (profile, tasks, test, browser)
-    engine/forgeloop/        optional vendored engine (`fl.py vendor`) for CI and cloud agents
+    engine/axonloop/        optional vendored engine (`fl.py vendor`) for CI and cloud agents
     runtime/                 SQLite telemetry, locks, reports, scratch/ (ignored)
     logs/ artifacts/ backups/ archive/   generated and recoverable data (ignored)
 ```
 
-Engine package (`src/forgeloop/` in the repo): `cli.py` and `paths.py`; `core/` (task store, insights, quality gate, findings, registries); `scripts/` (one file per command); `dashboard/` (hub, server and a no-build frontend); `integrations/claude/` (hooks and permission profiles); `catalog/` (agents, skills, project AGENTS.md and CLAUDE.md); `docs/protocols/`, `templates/`, `launcher/`.
+Engine package (`src/axonloop/` in the repo): `cli.py` and `paths.py`; `core/` (task store, insights, quality gate, findings, registries); `scripts/` (one file per command); `dashboard/` (hub, server and a no-build frontend); `integrations/claude/` (hooks and permission profiles); `catalog/` (agents, skills, project AGENTS.md and CLAUDE.md); `docs/protocols/`, `templates/`, `launcher/`.
 
-Installing into an existing project adds only `AGENTS.md`, `forgeloop.cmd`, `.claude/` and `.forgeloop/`. Existing files are never overwritten silently.
+Installing into an existing project adds only `AGENTS.md`, `axonloop.cmd`, `.claude/` and `.axonloop/`. Existing files are never overwritten silently.
 
 ## How state is stored
 
@@ -48,7 +48,7 @@ Installing into an existing project adds only `AGENTS.md`, `forgeloop.cmd`, `.cl
   - Claude Code reports through hooks; other runtimes report through `fl.py agents`.
   - Raw prompts and tool inputs are never stored.
   - An agent that sends no events for 15 minutes is shown as "unconfirmed", not "running".
-- **Many projects:** each dashboard registers itself in `~/.forgeloop/projects.json`, so you can switch between projects on one machine.
+- **Many projects:** each dashboard registers itself in `~/.axonloop/projects.json`, so you can switch between projects on one machine.
 
 ## Limits
 

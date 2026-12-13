@@ -1,6 +1,0 @@
----
-name: forgeloop-setup
-description: "Self-heal ForgeLoop: engine missing, version mismatch, PATH, untrusted folder, failing hook, port in use, MCP not connecting, stale plan lock. Use whenever fl.py or a hook reports a setup problem."
----
-
-Run `python .forgeloop/fl.py doctor`: every problem prints a `fix` command; run it, then rerun doctor until `"ok": true`. If `fl.py` itself says there is no engine, you cannot run doctor: from the ForgeLoop repo run `forgeloop setup` (or `python .forgeloop/fl.py vendor` for CI), then retry. Follow section D of `.forgeloop/docs/protocols/install.md` (symptom, fix) for engine pin mismatch, PATH, untrusted workspace (owner must run `claude` once and accept the trust dialog), a failing hook (read Logs > Hooks, `fl.py configure --apply`), port in use, MCP not connecting (`fl.py update apply`, then `fl.py configure --apply`) and a stale plan lock (never delete the lock file while a process runs; `fl.py project recover ID "reason"` for a stale task). Never edit plan.json, never reinstall over the project's files, never run destructive Git. Record what you fixed with `fl.py learn add "..." --category tooling`. If the fix needs the owner (trust dialog, PATH), say so in one line and continue with other work.

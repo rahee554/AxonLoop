@@ -1,6 +1,6 @@
 # Verification for v0.2.0
 
-Run `python -m unittest discover -s tests -v` and `node --check src/forgeloop/dashboard/frontend/js/main.js` (Node optional; only for the syntax check).
+Run `python -m unittest discover -s tests -v` and `node --check src/axonloop/dashboard/frontend/js/main.js` (Node optional; only for the syntax check).
 
 The inherited suite verifies dependency DAGs, task quotas, ownership, test/review/commit gates, backup cleanup, maintenance, dashboard settings API, adoption and permission profiles. New tests exercise native hook payload ingestion, separate sessions, agent stop/session-end reconciliation, sensitive payload exclusion, SSE, clean installation with exactly three entries, conflict preservation and legacy plan migration.
 

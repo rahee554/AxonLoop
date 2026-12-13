@@ -4,7 +4,7 @@ from pathlib import Path
 import support
 
 sys.path.insert(0, str(support.SRC))
-from forgeloop.core import trust  # noqa: E402
+from axonloop.core import trust  # noqa: E402
 
 # same shape as the real file: a duplicate project key (different case) that must survive the rewrite
 CONFIG = '''{

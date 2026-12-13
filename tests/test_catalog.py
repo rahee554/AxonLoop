@@ -2,7 +2,7 @@ import json
 import unittest
 from pathlib import Path
 
-ENGINE = Path(__file__).resolve().parents[1] / 'src' / 'forgeloop'
+ENGINE = Path(__file__).resolve().parents[1] / 'src' / 'axonloop'
 
 
 class CatalogTest(unittest.TestCase):
@@ -13,7 +13,8 @@ class CatalogTest(unittest.TestCase):
                 self.assertTrue((ENGINE / 'catalog' / 'skills' / n / 'SKILL.md').is_file(), f'{tag}: skill {n}')
         for tag, names in cat['agents'].items():
             for n in names:
-                self.assertTrue((ENGINE / 'catalog' / 'agents' / f'{n}.md').is_file(), f'{tag}: agent {n}')
+                self.assertTrue((ENGINE / 'catalog' / 'agents' / f'{n}.md').is_file() or (ENGINE / 'catalog' / 'library' / 'agents' / f'{n}.md').is_file(),
+                                f'{tag}: agent {n}')
 
     def test_superpower_skills_are_core(self):
         core = json.loads((ENGINE / 'templates' / 'catalog.json').read_text(encoding='utf-8'))['skills']['core']

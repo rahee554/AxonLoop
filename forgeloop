@@ -1,4 +1,0 @@
-#!/bin/sh
-# ForgeLoop dev shim: runs the engine from src/ (python -m forgeloop).
-DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-PYTHONPATH="$DIR/src${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m forgeloop "$@"

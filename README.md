@@ -1,8 +1,8 @@
-<p align="center"><img src="src/forgeloop/dashboard/assets/logo.svg" alt="ForgeLoop: plan, build, verify, improve" width="520"></p>
+<p align="center"><img src="src/axonloop/dashboard/assets/logo.svg" alt="AxonLoop: plan, build, verify, improve" width="520"></p>
 
 <p align="center">
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT"></a>
-<a href="https://github.com/rahee554/ForgeLoop/actions/workflows/verify.yml"><img src="https://github.com/rahee554/ForgeLoop/actions/workflows/verify.yml/badge.svg" alt="CI status"></a>
+<a href="https://github.com/rahee554/AxonLoop/actions/workflows/verify.yml"><img src="https://github.com/rahee554/AxonLoop/actions/workflows/verify.yml/badge.svg" alt="CI status"></a>
 <img src="https://img.shields.io/badge/version-0.7.1-blue" alt="Version 0.7.1">
 <img src="https://img.shields.io/badge/python-3.10%2B-blue?logo=python&logoColor=white" alt="Python 3.10+">
 <img src="https://img.shields.io/badge/dependencies-none-brightgreen" alt="No third-party dependencies">
@@ -27,7 +27,7 @@ Point your coding agent at this repo and get research-backed docs, a critiqued p
 
 AI agents are fast. On a real project they also lose track of work, mark things done without proof, start ten tasks and finish none, stop halfway with "blocked", and fill the repo with stray files and long instruction files.
 
-**ForgeLoop is the harness that stops that.** It gives your agent:
+**AxonLoop is the harness that stops that.** It gives your agent:
 - a dependency-aware task plan it changes only through a CLI;
 - strict rules for claiming, testing, reviewing and committing;
 - cheap terminal views, so it never reads big files;
@@ -37,7 +37,7 @@ It works with any stack (Rust, Go, Laravel/PHP, TypeScript, Python, mixed) and a
 
 ## Built on MCP, with you in control
 
-- **Native MCP server:** `forgeloop` exposes 32 tools over stdio, so Claude Code (and other MCP clients) plan, claim, submit, review and search tasks through typed calls instead of shell parsing. See [docs/MCP.md](docs/MCP.md).
+- **Native MCP server:** `axonloop` exposes 32 tools over stdio, so Claude Code (and other MCP clients) plan, claim, submit, review and search tasks through typed calls instead of shell parsing. See [docs/MCP.md](docs/MCP.md).
 - **Same rules everywhere:** MCP writes go through the same validated commands as the CLI. Agents never edit `plan.json` directly.
 - **Settings the AI can manage:** `doctor` detects drift and proposes fixes, `configure --apply` syncs quotas and permissions, and the agent can request more autonomy.
 - **You keep the final say:** permission grants (`autonomy grant` / `revoke`), owner decisions and protected actions (push, deploy, anything destructive) always need your explicit approval. Every decision is recorded in the plan.
@@ -56,42 +56,56 @@ It works with any stack (Rust, Go, Laravel/PHP, TypeScript, Python, mixed) and a
 
 You need Python 3.10+ and Git. There are no other dependencies: no pip, no npm, no Docker.
 
-**1. Install the engine once per machine** (versions sit side by side in `~/.forgeloop/engines/`):
+**1. Install the engine once per machine** (versions sit side by side in `~/.axonloop/engines/`):
 ```sh
-git clone <forgeloop-repo-url> forgeloop && cd forgeloop
-forgeloop.cmd setup            # Linux/macOS: ./forgeloop setup
-forgeloop.cmd setup --path     # also add ~/.forgeloop/bin to your user PATH (otherwise it prints how)
+git clone <axonloop-repo-url> axonloop && cd axonloop
+axonloop.cmd setup            # Linux/macOS: ./axonloop setup
+axonloop.cmd setup --path     # also add ~/.axonloop/bin to your user PATH (otherwise it prints how)
 ```
-Or with pip straight from this repository: `pip install git+https://github.com/rahee554/ForgeLoop.git`, then `forgeloop setup`. From a clone, `pip install .` works too.
+Or with pip straight from this repository: `pip install git+https://github.com/rahee554/AxonLoop.git`, then `axonloop setup`. From a clone, `pip install .` works too.
 
-The engine keeps itself current: `forgeloop setup` records this repository as its source, and the daily automatic check fetches the release tags from it. Patch releases apply on their own; minor and major releases wait for `python .forgeloop/fl.py update apply`. Turn it off with `update.auto` or `FORGELOOP_NO_AUTO_UPDATE=1`. See [docs/INSTALL.md](docs/INSTALL.md#automatic-updates).
+The engine keeps itself current: `axonloop setup` records this repository as its source, and the daily automatic check fetches the release tags from it. Patch releases apply on their own; minor and major releases wait for `python .axonloop/fl.py update apply`. Turn it off with `update.auto` or `AXONLOOP_NO_AUTO_UPDATE=1`. See [docs/INSTALL.md](docs/INSTALL.md#automatic-updates).
 
-If `fl.py` ever says the engine is missing, run `setup` again (or `python .forgeloop/fl.py vendor` for CI). The full guide, with expected output and a troubleshooting table, is [docs/INSTALL.md](docs/INSTALL.md).
+If `fl.py` ever says the engine is missing, run `setup` again (or `python .axonloop/fl.py vendor` for CI). The full guide, with expected output and a troubleshooting table, is [docs/INSTALL.md](docs/INSTALL.md).
 
-| Global, once per machine (`~/.forgeloop/`) | Per project |
+| Global, once per machine (`~/.axonloop/`) | Per project |
 |---|---|
-| `engines/<version>/` the engine; `engines/current.txt` | `.forgeloop/`: `fl.py`, `VERSION`, `config/`, `project/` (plan), `runtime/`, `logs/` |
-| `bin/` the `forgeloop` shims | `.claude/` (agents, skills, settings), `AGENTS.md`, `CLAUDE.md` |
-| `projects.json` registry used by the hub | `.mcp.json` (the `forgeloop` MCP server) |
+| `engines/<version>/` the engine; `engines/current.txt` | `.axonloop/`: `fl.py`, `VERSION`, `config/`, `project/` (plan), `runtime/`, `logs/` |
+| `bin/` the `axonloop` shims | `.claude/` (agents, skills, settings), `AGENTS.md`, `CLAUDE.md` |
+| `projects.json` registry used by the hub | `.mcp.json` (the `axonloop` MCP server) |
 
-**2. Add ForgeLoop to a project** (new or existing; preview first, nothing is overwritten silently):
+**2. Add AxonLoop to a project** (new or existing; preview first, nothing is overwritten silently):
 ```sh
-forgeloop.cmd install /path/to/project            # preview
-forgeloop.cmd install /path/to/project --apply
+axonloop.cmd install /path/to/project            # preview
+axonloop.cmd install /path/to/project --apply
 ```
-The project gets only its data, a 30-line launcher (`.forgeloop/fl.py`) pinned to the engine version, and the agent instructions. No engine code. For CI or cloud agents without the global engine, run `python .forgeloop/fl.py vendor` and commit `.forgeloop/engine/`.
+The project gets only its data, a 30-line launcher (`.axonloop/fl.py`) pinned to the engine version, and the agent instructions. No engine code. For CI or cloud agents without the global engine, run `python .axonloop/fl.py vendor` and commit `.axonloop/engine/`.
 
 **3. Open your agent in the project folder** and say:
 
-> Read AGENTS.md and run the project-onboard workflow.
+> Read AGENTS.md and run /project-setup.
 
-The agent then:
-1. inspects the code;
-2. asks only the questions it can't answer itself;
-3. proposes a dependency-ordered plan;
-4. after you approve, runs it with `project-run`.
+The agent then works through the **gated setup**: every step, in order, none skipped. `python .axonloop/fl.py project-setup status` shows where it is.
 
-**Coming from 0.5?** Inside the project run `~/.forgeloop/bin/forgeloop update apply --mode global --dry-run`, then without `--dry-run`. Unedited engine copies in `.forgeloop/` are removed, edited ones archived; plan, config and your edits stay.
+| # | Step | Checked by AxonLoop |
+|---|---|---|
+| 1 | toolchain: working Python, engine pin, hooks | settings hooks use an interpreter that really runs (not the Windows Store stub) |
+| 2 | register on this machine | the dashboard hub lists the project |
+| 3 | instructions: root `CLAUDE.md`, `AGENTS.md`, MCP | the files and the AxonLoop section exist |
+| 4 | requirements analysed (`/project-analyze`) | profile with scope, acceptance and test strategy, plus recorded R#/C#/N# evidence |
+| 5 | online research | evidence with real source URLs |
+| 6 | toolchains and dependencies installed | environment report with no failed or unresolved item |
+| 7 | agents tailored (`/project-agents`) | at least one project-specific or edited agent |
+| 8 | skills tailored (`/project-skill-scout`) | at least one project-specific or edited skill |
+| 9 | project docs (`/project-architect`, `/project-docs`) | `ARCHITECTURE.md`, `FILESTRUCTURE.md`, `LOGIC.md` (with diagrams), easy user `GUIDE.md`, and a README linking them, with no template placeholders |
+| 10 | full task DAG | a valid plan whose tasks all have acceptance criteria |
+| 11 | lessons recorded | at least one lesson from this setup |
+
+Until `fl.py project-setup complete` succeeds, `project claim` and `runner start` are refused. Then the agent runs the plan with `project-run`.
+
+**Repair an existing project:** `/axonloop-audit` analyses and fixes an older or half-finished AxonLoop install. **Update:** `/project-update`.
+
+**Coming from 0.5?** Inside the project run `~/.axonloop/bin/axonloop update apply --mode global --dry-run`, then without `--dry-run`. Unedited engine copies in `.axonloop/` are removed, edited ones archived; plan, config and your edits stay.
 
 Onboarding asks whether to keep, update or only audit your current AI setup. `project-migrate` archives stale instructions reversibly.
 
@@ -123,8 +137,10 @@ flowchart LR
 | **No duplicates, no chaos** | Imports reject duplicate tasks. Claims enforce model quotas, file ownership and a review-backlog limit. Leases reveal abandoned work. |
 | **Safe by default** | Standard permission mode asks before sensitive actions. Commits are task-scoped: no `git add -A`, no force push, no automatic push. A Bash guard catches unquoted redirects and mangled Windows paths before they litter your repo. |
 | **Fully autonomous** | The owner grants permissions once. Agents never ask: they decide, record decisions, block owner-only items and keep working until the plan is done. |
-| **Fits the project** | Only the agents and skills that match the detected stack are installed; onboarding writes project-specific agents for the rest. |
-| **Stays current** | Each project knows its ForgeLoop version, checks for updates once a day, and `fl.py update apply` upgrades it without touching files you changed. |
+| **Autopilot** | Owner questions can be decided automatically (recommended option) or by a **decision-supervisor** agent. Cleared blockers unblock themselves and the runner continues. Toggles are on the Owner decisions and Blockers pages, or use `fl.py autopilot set`. |
+| **Fits the project** | Only the agents and skills that match the detected stack are installed. The setup gate makes the agent tailor them and write project-specific ones; plain copies do not pass. |
+| **Setup before work** | `project-setup` steps are ordered and verified. No task starts until requirements, research, dependencies, agents, skills, architecture, plan and lessons are done. |
+| **Stays current** | Each project knows its AxonLoop version, checks for updates once a day, and `fl.py update apply` upgrades it without touching files you changed. |
 | **Many projects** | One switcher (Ctrl+K) lists every project on the machine with progress, version and mode, and starts its dashboard. |
 | **Low token use** | Instruction files are short indexes of links. Agents load one protocol or skill at a time. Screenshot review goes to the cheapest model. |
 | **Self-checking setup** | `doctor` flags oversized or contradictory instructions, broad permissions, invalid hooks, reviewers with write access, personal paths and root clutter. |
@@ -133,16 +149,16 @@ flowchart LR
 
 Screenshots of every page are in [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
 
-![Overview of RustPanel in the ForgeLoop dashboard](docs/screenshots/hub-rustpanel-overview-v0.6.10.png)
+![Overview of RustPanel in the AxonLoop dashboard](docs/screenshots/hub-rustpanel-overview-v0.6.10.png)
 
-`forgeloop.cmd dashboard` serves a local page on 127.0.0.1. It needs no build step, and it can't run commands on your machine.
+`axonloop.cmd dashboard` serves a local page on 127.0.0.1. It needs no build step, and it can't run commands on your machine.
 
 - **Overview:** progress, health warnings (stale work, review backlog, bottlenecks, critical path), live agents and recent activity.
 - **Board:** a kanban of planned, running, review, blocked and done. Status changes still go through the agent CLI with evidence.
 - **Timeline:** a Gantt chart of task timing and a dependency graph with the critical path highlighted.
 - **Agents:** live sessions grouped by runtime (Claude, Codex, …), capacity per model tier, and the full role and skill roster.
 - **Quality:** tests, coverage gaps and findings. **History:** events, commits, backups and decisions.
-- **Workspace:** every ForgeLoop project on this machine, AI runtime integrations, and editable policy.
+- **Workspace:** every AxonLoop project on this machine, AI runtime integrations, and editable policy.
 
 Light theme by default, with a dark toggle.
 
@@ -162,33 +178,33 @@ Light theme by default, with a dark toggle.
 ## Everyday commands
 
 ```sh
-forgeloop.cmd                   # menu
-forgeloop.cmd status            # one-line project summary
-forgeloop.cmd answer next       # what's ready
-forgeloop.cmd answer health     # stale work, backlog, duplicates, critical path
-forgeloop.cmd doctor            # check the setup
-forgeloop.cmd projects          # all ForgeLoop projects on this machine
-forgeloop.cmd configure --apply # sync quotas and permissions into Claude settings
+axonloop.cmd                   # menu
+axonloop.cmd status            # one-line project summary
+axonloop.cmd answer next       # what's ready
+axonloop.cmd answer health     # stale work, backlog, duplicates, critical path
+axonloop.cmd doctor            # check the setup
+axonloop.cmd projects          # all AxonLoop projects on this machine
+axonloop.cmd configure --apply # sync quotas and permissions into Claude settings
 ```
 
-On Linux and macOS, replace `forgeloop.cmd` with `python .forgeloop/fl.py`.
+On Linux and macOS, replace `axonloop.cmd` with `python .axonloop/fl.py`.
 
 ## What gets added to your project
 
 ```text
 your-project/
   AGENTS.md          shared agent contract (short index of links)
-  forgeloop.cmd      shim for .forgeloop/fl.py
-  .mcp.json          registers the forgeloop MCP server
+  axonloop.cmd      shim for .axonloop/fl.py
+  .mcp.json          registers the axonloop MCP server
   .claude/           Claude Code instructions, chosen agents and skills, settings with hooks
-  .forgeloop/
+  .axonloop/
     fl.py  VERSION   launcher, pinned engine version
     config/ project/ policy and the plan (yours)
     docs/            protocols and input examples agents read
     runtime/ logs/   generated, ignored
 ```
 
-The engine (CLI, dashboard, hub, runner) lives once per machine in `~/.forgeloop/engines/<version>/`. That's all. Your code, README and CI stay yours. Read the [structure](docs/STRUCTURE.md) and [configuration](docs/CONFIGURATION.md) docs for details.
+The engine (CLI, dashboard, hub, runner) lives once per machine in `~/.axonloop/engines/<version>/`. That's all. Your code, README and CI stay yours. Read the [structure](docs/STRUCTURE.md) and [configuration](docs/CONFIGURATION.md) docs for details.
 
 ## Docs
 
@@ -201,14 +217,14 @@ The engine (CLI, dashboard, hub, runner) lives once per machine in `~/.forgeloop
 
 ## Honest limits
 
-- **ForgeLoop coordinates; your agent executes.** Native sub-agents, concurrency and hooks depend on your agent's CLI version.
+- **AxonLoop coordinates; your agent executes.** Native sub-agents, concurrency and hooks depend on your agent's CLI version.
 - **Quotas are policy.** Model quotas and token budgets are enforced on task claims, not at the API level.
-- **The dashboard shows only what was reported.** Live agents come from hooks or the `fl.py agents` CLI; ForgeLoop never infers them.
+- **The dashboard shows only what was reported.** Live agents come from hooks or the `fl.py agents` CLI; AxonLoop never infers them.
 - **No automatic installs.** The Playwright browser runner and external skills need your approval before anything is installed.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and the maintainer contract in [AGENTS.md](AGENTS.md). Engine code is in `src/forgeloop/`. Run the tests with:
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the maintainer contract in [AGENTS.md](AGENTS.md). Engine code is in `src/axonloop/`. Run the tests with:
 ```sh
 python -m unittest discover -s tests -v
 ```
@@ -218,7 +234,7 @@ By submitting a contribution you agree that it is licensed under the MIT License
 
 ## License
 
-ForgeLoop is released under the [MIT License](LICENSE). You may use, copy, modify, merge, publish, distribute, sublicense and sell it, including commercially, provided the copyright notice and license text are kept.
+AxonLoop is released under the [MIT License](LICENSE). You may use, copy, modify, merge, publish, distribute, sublicense and sell it, including commercially, provided the copyright notice and license text are kept.
 
 Copyright (c) 2026 Raheel Ahmad. The software is provided "as is", without warranty of any kind.
 

@@ -1,4 +1,4 @@
-name: Verify ForgeLoop
+name: Verify AxonLoop
 on:
   push:
   pull_request:
@@ -13,7 +13,7 @@ jobs:
         python: ['3.10', '3.12']
     runs-on: ${{ matrix.os }}
     env:
-      FORGELOOP_FULL_TESTS: '1'  # run the slow install, runner, update and hub tests too
+      AXONLOOP_FULL_TESTS: '1'  # run the slow install, runner, update and hub tests too
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,12 +29,12 @@ jobs:
         shell: sh
         run: |
           set -e
-          export FORGELOOP_HOME="$RUNNER_TEMP/flhome"
+          export AXONLOOP_HOME="$RUNNER_TEMP/flhome"
           proj="$RUNNER_TEMP/proj"; mkdir -p "$proj"
-          ./forgeloop setup
+          ./axonloop setup
           cd "$proj"
-          "$FORGELOOP_HOME/bin/forgeloop" install . --apply
-          python3 .forgeloop/fl.py status
-          "$FORGELOOP_HOME/bin/forgeloop" version
+          "$AXONLOOP_HOME/bin/axonloop" install . --apply
+          python3 .axonloop/fl.py status
+          "$AXONLOOP_HOME/bin/axonloop" version
       - uses: actions/setup-node@v4
-      - run: node -e "const fs=require('fs'),p=require('path'),{execFileSync}=require('child_process');const w=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?w(p.join(d,e.name)):e.name.endsWith('.js')?[p.join(d,e.name)]:[]);for(const f of w('src/forgeloop/dashboard/frontend'))execFileSync(process.execPath,['--check',f],{stdio:'inherit'})"
+      - run: node -e "const fs=require('fs'),p=require('path'),{execFileSync}=require('child_process');const w=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?w(p.join(d,e.name)):e.name.endsWith('.js')?[p.join(d,e.name)]:[]);for(const f of w('src/axonloop/dashboard/frontend'))execFileSync(process.execPath,['--check',f],{stdio:'inherit'})"

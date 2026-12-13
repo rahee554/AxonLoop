@@ -1,15 +1,15 @@
-"""FL-066 automatic engine updates, fully offline: a local bare git repo is the origin; FORGELOOP_HOME and projects are temp folders.
+"""FL-066 automatic engine updates, fully offline: a local bare git repo is the origin; AXONLOOP_HOME and projects are temp folders.
 
-Origins hold a copy of this working tree's src/forgeloop with VERSION edited (9.1.0, 9.1.1, 9.2.0 ...), one annotated tag per version.
+Origins hold a copy of this working tree's src/axonloop with VERSION edited (9.1.0, 9.1.1, 9.2.0 ...), one annotated tag per version.
 The engine 9.1.0 is installed once by `setup` from a clone of the origin (so source.json records channel git and the origin as repo);
 every test copies that home and a project pinned to 9.1.0, then runs `fl.py update ...` like the session-start hook does.
 """
 import json, os, shutil, subprocess, sys, tempfile, time, unittest
 from pathlib import Path
 import support
-support.require_full()  # slow end-to-end: set FORGELOOP_FULL_TESTS=1 to run
+support.require_full()  # slow end-to-end: set AXONLOOP_FULL_TESTS=1 to run
 
-BASE = Path(tempfile.mkdtemp(prefix='forgeloop-autoupdate-'))
+BASE = Path(tempfile.mkdtemp(prefix='axonloop-autoupdate-'))
 GIT = ['git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'core.autocrlf=false']
 STUB_DOCTOR = 'import sys\nprint(\'{"ok": false}\')\nsys.exit(1)\n'
 ORIGINS = {
@@ -31,17 +31,17 @@ def git(*args, cwd=None):
 
 
 def origin(name):
-    """Bare repo whose commits are copies of src/forgeloop with the VERSION of each tag."""
+    """Bare repo whose commits are copies of src/axonloop with the VERSION of each tag."""
     if name in _origins:
         return _origins[name]
     work = BASE / (name + '-work'); bare = BASE / (name + '.git')
-    shutil.copytree(support.ENGINE, work / 'src/forgeloop', ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
-    (work / 'pyproject.toml').write_text('[project]\nname = "forgeloop"\n', encoding='utf-8')
+    shutil.copytree(support.ENGINE, work / 'src/axonloop', ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
+    (work / 'pyproject.toml').write_text('[project]\nname = "axonloop"\n', encoding='utf-8')
     git('init', '-q', '-b', 'main', cwd=work)
     for tag, version, *stub in ORIGINS[name]:
-        (work / 'src/forgeloop/VERSION').write_text(version + '\n', encoding='utf-8')
+        (work / 'src/axonloop/VERSION').write_text(version + '\n', encoding='utf-8')
         if stub:
-            (work / 'src/forgeloop/scripts/doctor.py').write_text(stub[0], encoding='utf-8')
+            (work / 'src/axonloop/scripts/doctor.py').write_text(stub[0], encoding='utf-8')
         git('add', '-A', cwd=work); git('commit', '-q', '-m', tag, cwd=work); git('tag', '-a', '-m', tag, tag, cwd=work)
     git('clone', '-q', '--bare', work, bare)
     _origins[name] = bare
@@ -50,7 +50,7 @@ def origin(name):
 
 def clean_env(home, **extra):
     e = support.proj_env(home=home)
-    for k in ('CI', 'FORGELOOP_NO_AUTO_UPDATE', 'FORGELOOP_PROJECT', 'CLAUDE_PROJECT_DIR'):
+    for k in ('CI', 'AXONLOOP_NO_AUTO_UPDATE', 'AXONLOOP_PROJECT', 'CLAUDE_PROJECT_DIR'):
         e.pop(k, None)
     return {**e, **extra}
 
@@ -61,17 +61,17 @@ def setUpModule():
     clone = BASE / 'clone910'
     git('clone', '-q', '--branch', 'v9.1.0', origin('both'), clone)
     env = clean_env(HOME0, PYTHONPATH=str(clone / 'src'))
-    for args in (['setup'], ['install', str(PROJ0), '--apply']):
+    for args in (['setup'], ['install', str(PROJ0), '--apply', '--standard']):
         if args[0] == 'install':
             PROJ0.mkdir()
-        r = subprocess.run([sys.executable, '-m', 'forgeloop', *args], cwd=clone, env=env, capture_output=True, text=True)
+        r = subprocess.run([sys.executable, '-m', 'axonloop', *args], cwd=clone, env=env, capture_output=True, text=True)
         assert r.returncode == 0, r.stdout + r.stderr
     info = json.loads((HOME0 / 'engines/9.1.0/source.json').read_text(encoding='utf-8'))
     assert info['channel'] == 'git' and info['repo'] and len(info['tag_sha']) == 40, info
     info['source'] = str(BASE / 'no-such-checkout')  # setup's checkout is gone: updates must go through the recorded repo
     (HOME0 / 'engines/9.1.0/source.json').write_text(json.dumps(info), encoding='utf-8')
     shutil.rmtree(clone, ignore_errors=True)
-    assert (PROJ0 / '.forgeloop/VERSION').read_text(encoding='utf-8').strip() == '9.1.0'
+    assert (PROJ0 / '.axonloop/VERSION').read_text(encoding='utf-8').strip() == '9.1.0'
 
 
 def tearDownModule():
@@ -107,13 +107,13 @@ class AutoUpdate(unittest.TestCase):
         return json.loads(r.stdout)
 
     def pin(self):
-        return (self.root / '.forgeloop/VERSION').read_text(encoding='utf-8').strip()
+        return (self.root / '.axonloop/VERSION').read_text(encoding='utf-8').strip()
 
     def cache(self):
-        return json.loads((self.root / '.forgeloop/runtime/update.json').read_text(encoding='utf-8'))
+        return json.loads((self.root / '.axonloop/runtime/update.json').read_text(encoding='utf-8'))
 
     def engines(self):
-        return sorted(p.parents[1].name for p in (self.home / 'engines').glob('*/forgeloop/cli.py'))
+        return sorted(p.parents[1].name for p in (self.home / 'engines').glob('*/axonloop/cli.py'))
 
     def current(self):
         return (self.home / 'engines/current.txt').read_text(encoding='utf-8').strip()
@@ -166,22 +166,22 @@ class AutoUpdate(unittest.TestCase):
     def test_opt_outs_change_nothing(self):
         before = self.engines()
         self.assertEqual(json.loads(self.fl('update', 'auto', 'off').stdout)['effective'], 'off')
-        cfg = json.loads((self.root / '.forgeloop/config/environment.json').read_text(encoding='utf-8')); self.assertEqual(cfg['update'], {'auto': 'off'})
+        cfg = json.loads((self.root / '.axonloop/config/environment.json').read_text(encoding='utf-8')); self.assertEqual(cfg['update'], {'auto': 'off'})
         self.assertIn('update.auto', self.auto()['skipped'])
         self.fl('update', 'auto', 'patch')
-        self.assertIn('FORGELOOP_NO_AUTO_UPDATE', self.auto(env=self.env(FORGELOOP_NO_AUTO_UPDATE='1'))['skipped'])
+        self.assertIn('AXONLOOP_NO_AUTO_UPDATE', self.auto(env=self.env(AXONLOOP_NO_AUTO_UPDATE='1'))['skipped'])
         self.assertIn('CI', self.auto(env=self.env(CI='true'))['skipped'])
         (self.home / 'config.json').write_text(json.dumps({'auto_update': False}), encoding='utf-8')
         self.assertIn('config.json', self.auto()['skipped'])
         self.assertEqual((self.engines(), self.pin()), (before, '9.1.0'))
-        self.assertFalse((self.root / '.forgeloop/runtime/update.json').exists())
+        self.assertFalse((self.root / '.axonloop/runtime/update.json').exists())
         self.assertNotEqual(self.fl('update', 'auto', 'sometimes', check=False).returncode, 0)
 
     def test_vendored_and_dev_engines_never_update(self):
         self.fl('vendor')
         out = self.auto(); self.assertIn('vendored', out['skipped']); self.assertEqual(self.engines(), ['9.1.0'])
-        shutil.rmtree(self.root / '.forgeloop/engine')
-        (self.root / 'src/forgeloop').mkdir(parents=True); (self.root / 'src/forgeloop/cli.py').write_text('', encoding='utf-8')  # looks like the ForgeLoop repo
+        shutil.rmtree(self.root / '.axonloop/engine')
+        (self.root / 'src/axonloop').mkdir(parents=True); (self.root / 'src/axonloop/cli.py').write_text('', encoding='utf-8')  # looks like the AxonLoop repo
         out = self.auto(); self.assertIn('source checkout', out['skipped']); self.assertEqual((self.engines(), self.pin()), (['9.1.0'], '9.1.0'))
 
     def test_live_lease_defers_the_repin_until_it_is_released(self):
@@ -199,8 +199,8 @@ class AutoUpdate(unittest.TestCase):
         self.assertEqual(self.pin(), '9.1.1'); self.assertIsNone(self.cache()['pending_repin'])
 
     def test_active_runner_defers_the_repin(self):
-        (self.root / '.forgeloop/runtime/runner').mkdir(parents=True, exist_ok=True)
-        (self.root / '.forgeloop/runtime/runner/runner.json').write_text(json.dumps({'supervisor_pid': os.getpid()}), encoding='utf-8')
+        (self.root / '.axonloop/runtime/runner').mkdir(parents=True, exist_ok=True)
+        (self.root / '.axonloop/runtime/runner/runner.json').write_text(json.dumps({'supervisor_pid': os.getpid()}), encoding='utf-8')
         out = self.auto()
         self.assertEqual(out['pending_repin'], '9.1.1'); self.assertIn('runner', out['pending_reason']); self.assertEqual(self.pin(), '9.1.0')
 
@@ -208,7 +208,7 @@ class AutoUpdate(unittest.TestCase):
         lock = self.home / 'update.lock'; lock.write_text('{}', encoding='utf-8')
         out = self.auto()
         self.assertTrue(out['locked']); self.assertEqual((self.engines(), self.pin()), (['9.1.0'], '9.1.0'))
-        self.assertFalse((self.root / '.forgeloop/runtime/update.json').exists())  # not counted as a check: retried next session
+        self.assertFalse((self.root / '.axonloop/runtime/update.json').exists())  # not counted as a check: retried next session
         old = time.time() - 31 * 60; os.utime(lock, (old, old))
         out = self.auto()
         self.assertEqual(out['installed'], ['9.1.1']); self.assertFalse(lock.exists())
@@ -221,7 +221,7 @@ class AutoUpdate(unittest.TestCase):
         self.assertTrue(out['offline']); self.assertTrue(self.cache()['offline']); self.assertEqual((self.engines(), self.pin()), (['9.1.0'], '9.1.0'))
         self.use('patch')
         self.assertTrue(self.auto()['cached'])  # still inside the hour
-        c = self.cache(); c['epoch'] = time.time() - 2 * 3600; (self.root / '.forgeloop/runtime/update.json').write_text(json.dumps(c), encoding='utf-8')
+        c = self.cache(); c['epoch'] = time.time() - 2 * 3600; (self.root / '.axonloop/runtime/update.json').write_text(json.dumps(c), encoding='utf-8')
         out = self.auto()  # an hour later, not a day later
         self.assertEqual(out['installed'], ['9.1.1']); self.assertFalse(self.cache()['offline'])
 
@@ -250,9 +250,9 @@ class AutoUpdate(unittest.TestCase):
         self.assertEqual(self.cache()['latest'], '9.1.1'); self.assertFalse(self.cache()['needs_consent'])
 
     def test_update_check_reads_the_engine_source_json(self):
-        """Regression: latest_from read the project's .forgeloop/source.json instead of engines/<VERSION>/source.json."""
+        """Regression: latest_from read the project's .axonloop/source.json instead of engines/<VERSION>/source.json."""
         self.use('both')
-        (self.root / '.forgeloop/source.json').write_text(json.dumps({'repo': str(BASE / 'missing.git'), 'source': None}), encoding='utf-8')
+        (self.root / '.axonloop/source.json').write_text(json.dumps({'repo': str(BASE / 'missing.git'), 'source': None}), encoding='utf-8')
         out = json.loads(self.fl('update', 'check', '--force').stdout)
         self.assertEqual(out['latest'], '9.2.0'); self.assertTrue(out['available'])
 
@@ -282,18 +282,18 @@ class AutoUpdate(unittest.TestCase):
 
     def test_prune_keeps_the_rollback_target_for_14_days(self):
         self.auto()  # pin 9.1.1, previous 9.1.0
-        env = support.dev_env(FORGELOOP_HOME=str(self.home))
+        env = support.dev_env(AXONLOOP_HOME=str(self.home))
         out = json.loads(support.dev('setup', '--prune', env=env).stdout)
         kept = {k['version']: k['reasons'] for k in out['kept']}
         self.assertIn('9.1.0', kept); self.assertTrue(any('rollback' in r for r in kept['9.1.0']))
-        c = self.cache(); c['previous_at'] = time.time() - 15 * 86400; (self.root / '.forgeloop/runtime/update.json').write_text(json.dumps(c), encoding='utf-8')
+        c = self.cache(); c['previous_at'] = time.time() - 15 * 86400; (self.root / '.axonloop/runtime/update.json').write_text(json.dumps(c), encoding='utf-8')
         out = json.loads(support.dev('setup', '--prune', env=env).stdout)
         self.assertIn('9.1.0', out['pruned'])
 
     def test_setup_keep_current_never_crosses_a_minor(self):
         (self.home / 'engines/current.txt').write_text('9.1.0\n', encoding='utf-8')
         # engine.move_current is what `setup --keep-current` uses: this engine (0.6.x) is a different minor from 9.1.0
-        env = support.dev_env(FORGELOOP_HOME=str(self.home))
+        env = support.dev_env(AXONLOOP_HOME=str(self.home))
         support.dev('setup', '--keep-current', env=env)
         self.assertEqual(self.current(), '9.1.0'); self.assertIn(support.VERSION, self.engines())
         support.dev('setup', env=env)
@@ -305,7 +305,7 @@ class AutoUpdate(unittest.TestCase):
         self.assertIn("'auto-run', '--machine'", (support.ENGINE / 'launcher/global.py').read_text(encoding='utf-8'))
 
     def test_machine_run_installs_only(self):
-        code = 'import sys;sys.path.insert(0,sys.argv.pop(1));from forgeloop.cli import main;sys.exit(main(sys.argv[1:]))'
+        code = 'import sys;sys.path.insert(0,sys.argv.pop(1));from axonloop.cli import main;sys.exit(main(sys.argv[1:]))'
         r = subprocess.run([sys.executable, '-c', code, str(self.home / 'engines/9.1.0'), 'update', 'auto-run', '--machine'], cwd=self.tmp, env=self.env(), capture_output=True, text=True, timeout=300)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         out = json.loads(r.stdout)

@@ -2,7 +2,7 @@
 import json, tempfile, unittest
 from pathlib import Path
 import support
-support.require_full()  # slow end-to-end: set FORGELOOP_FULL_TESTS=1 to run
+support.require_full()  # slow end-to-end: set AXONLOOP_FULL_TESTS=1 to run
 
 TASKS = [
     {'id': 'A-1', 'title': 'Build the parser', 'acceptance': ['parses'], 'files': ['src/parser/'], 'priority': 60},
@@ -18,8 +18,8 @@ class SelfUnblock(unittest.TestCase):
         prof = self.root / 'profile.json'; prof.write_text(json.dumps({'name': 'T', 'scope': 'demo', 'stack': ['Python']}))
         self.fl('project', 'onboard', prof)
         (self.root / 'tasks.json').write_text(json.dumps(TASKS)); self.fl('project', 'import', self.root / 'tasks.json')
-        env = self.root / '.forgeloop/config/environment.json'; cfg = json.loads(env.read_text(encoding='utf-8'))
-        cfg.setdefault('health', {})['max_review_backlog'] = 0; env.write_text(json.dumps(cfg), encoding='utf-8')
+        env = self.root / '.axonloop/config/environment.json'; cfg = json.loads(env.read_text(encoding='utf-8'))
+        cfg.setdefault('health', {})['max_review_backlog'] = 0; cfg['health']['enforce_review_limit'] = True; cfg['review'] = {'defer': False}; env.write_text(json.dumps(cfg), encoding='utf-8')
         lease = json.loads(self.fl('project', 'claim', 'A-1', 'w1').stdout)['lease']
         self.fl('project', 'submit', 'A-1', lease, 'tests pass')
 

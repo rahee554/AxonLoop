@@ -3,20 +3,20 @@ from contextlib import redirect_stdout, redirect_stderr
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'src'))
-from forgeloop.core import learning
+from axonloop.core import learning
 
 
 class LearningTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.old = os.environ.get('FORGELOOP_HOME')
-        os.environ['FORGELOOP_HOME'] = self.tmp.name
+        self.old = os.environ.get('AXONLOOP_HOME')
+        os.environ['AXONLOOP_HOME'] = self.tmp.name
 
     def tearDown(self):
         if self.old is None:
-            os.environ.pop('FORGELOOP_HOME', None)
+            os.environ.pop('AXONLOOP_HOME', None)
         else:
-            os.environ['FORGELOOP_HOME'] = self.old
+            os.environ['AXONLOOP_HOME'] = self.old
         self.tmp.cleanup()
 
     def run_cli(self, *a):

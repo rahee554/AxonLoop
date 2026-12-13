@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "mode": "standard",
+  "autonomy": true,
+  "limits": {
+    "total": 8,
+    "models": {
+      "haiku": 4,
+      "sonnet": 3,
+      "opus": 1
+    },
+    "spawn_depth": 2,
+    "reserve_for_blockers": 1
+  },
+  "review_quorum": {
+    "normal": 1,
+    "high": 5,
+    "critical": 8
+  },
+  "roundtable": {
+    "minimum": 5,
+    "maximum": 10
+  },
+  "budget": {
+    "max_usd": null,
+    "max_tokens": null,
+    "max_retries_per_task": 3
+  },
+  "dashboard": {
+    "host": "127.0.0.1",
+    "preferred_port": 8765,
+    "poll_seconds": 2
+  },
+  "research": {
+    "enabled": true,
+    "install_external_skills_automatically": false
+  },
+  "execution": {
+    "experimental_agent_teams": false,
+    "allow_production_mutations": false
+  },
+  "git": {
+    "commit_mode": "batch",
+    "auto_push": false,
+    "require_commit_for_cleanup": true,
+    "max_commit_files": 40
+  },
+  "testing": {
+    "require_registered_test": true,
+    "timeout_seconds": 300,
+    "command": null,
+    "browser_backend": "playwright-cli",
+    "visual_model": "haiku",
+    "visual_effort": "low",
+    "capture": "failure-only"
+  },
+  "logs": {
+    "retention_days": 14,
+    "max_file_mb": 10
+  },
+  "backups": {
+    "enabled": true,
+    "delete_after_verified_commit": true
+  },
+  "maintenance": {
+    "interval_seconds": 600,
+    "stray_mode": "report",
+    "before_commit": true,
+    "clean_old_logs": true,
+    "protected_paths": []
+  },
+  "build": {
+    "strategy": "auto-benchmark",
+    "preferred": "host",
+    "rust_incremental": true,
+    "min_free_gib": 10,
+    "target_runtime": "auto-detect",
+    "allow_cache_cleanup": false
+  },
+  "setup": {
+    "auto_detect": true,
+    "auto_apply_locked_dependencies_in_isolated_dev": true,
+    "system_install_requires_review": true
+  },
+  "health": {
+    "stale_running_hours": 8,
+    "stale_review_hours": 48,
+    "max_review_backlog": 10,
+    "enforce_review_limit": false,
+    "max_instruction_kb": 12
+  },
+  "decisions": {
+    "mode": "manual",
+    "auto_after_minutes": 0,
+    "supervisor_timeout_minutes": 30
+  },
+  "blockers": {
+    "auto_unblock": false,
+    "auto_continue": false
+  }
+}

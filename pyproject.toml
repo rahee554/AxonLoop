@@ -3,19 +3,19 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "forgeloop-ai"
-version = "0.7.2"
-description = "ForgeLoop: AI project management harness for Claude Code, Codex and other coding agents"
+name = "axonloop"
+version = "0.7.22"
+description = "AxonLoop: AI project management harness for Claude Code, Codex and other coding agents"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []
 
 [project.scripts]
-forgeloop = "forgeloop.cli:main"
+axonloop = "axonloop.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-forgeloop = ["VERSION", "dashboard/frontend/**/*", "dashboard/assets/*", "docs/protocols/*.md", "catalog/**/*",
+axonloop = ["VERSION", "dashboard/frontend/**/*", "dashboard/assets/*", "docs/protocols/*.md", "catalog/**/*",
              "templates/*", "integrations/claude/profiles/*.json", "launcher/*"]

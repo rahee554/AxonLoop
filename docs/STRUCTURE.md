@@ -1,8 +1,8 @@
 # Repository structure
 
 ```text
-src/forgeloop/        the engine package (installed per machine by `setup`; see HARNESS.md)
-  cli.py paths.py     `python -m forgeloop <cmd>`; engine and project discovery
+src/axonloop/        the engine package (installed per machine by `setup`; see HARNESS.md)
+  cli.py paths.py     `python -m axonloop <cmd>`; engine and project discovery
   core/ scripts/      plan engine and one script per command
   dashboard/          hub, per-project server, no-build frontend
   integrations/       Claude hooks and permission profiles
@@ -11,9 +11,9 @@ src/forgeloop/        the engine package (installed per machine by `setup`; see 
   templates/ launcher/  config and input templates; fl.py and the project shim
 tests/                end-to-end tests: `python -m unittest discover -s tests`
 docs/                 user docs (this folder)
-forgeloop.cmd forgeloop   dev shims: run the engine from src/
-AGENTS.md CLAUDE.md .claude/   maintainer setup for developing ForgeLoop
-pyproject.toml        package metadata (version mirrors src/forgeloop/VERSION)
+axonloop.cmd axonloop   dev shims: run the engine from src/
+AGENTS.md CLAUDE.md .claude/   maintainer setup for developing AxonLoop
+pyproject.toml        package metadata (version mirrors src/axonloop/VERSION)
 ```
 
-The layout of an installed project, and how state is stored, is in [HARNESS.md](HARNESS.md). Only `src/forgeloop/` ships; nothing else in this repo is installed into user projects. The repo's own `.forgeloop/` (ForgeLoop managing itself) is local and ignored.
+The layout of an installed project, and how state is stored, is in [HARNESS.md](HARNESS.md). Only `src/axonloop/` ships; nothing else in this repo is installed into user projects. The repo's own `.axonloop/` (AxonLoop managing itself) is local and ignored.

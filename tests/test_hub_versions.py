@@ -2,7 +2,7 @@
 import hashlib, json, os, shutil, signal, socket, subprocess, sys, tempfile, time, unittest, urllib.request
 from pathlib import Path
 import support
-support.require_full()  # slow end-to-end: set FORGELOOP_FULL_TESTS=1 to run
+support.require_full()  # slow end-to-end: set AXONLOOP_FULL_TESTS=1 to run
 
 STUB = '''import argparse, json, os, sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -21,11 +21,11 @@ class H(BaseHTTPRequestHandler):
 
 ap = argparse.ArgumentParser(); ap.add_argument('--port', type=int, default=0); ap.add_argument('--no-browser', action='store_true'); a = ap.parse_args()
 srv = ThreadingHTTPServer(('127.0.0.1', a.port), H)
-reg = Path(os.environ['FORGELOOP_HOME']) / 'projects.json'
+reg = Path(os.environ['AXONLOOP_HOME']) / 'projects.json'
 data = json.loads(reg.read_text()) if reg.is_file() else {}
 data[str(ROOT)] = {'name': ROOT.name, 'url': f'http://127.0.0.1:{srv.server_port}', 'seen': 0}
 reg.write_text(json.dumps(data))
-(ROOT / '.forgeloop/runtime').mkdir(exist_ok=True); (ROOT / '.forgeloop/runtime/dashboard.json').write_text(json.dumps({'pid': os.getpid()}))
+(ROOT / '.axonloop/runtime').mkdir(exist_ok=True); (ROOT / '.axonloop/runtime/dashboard.json').write_text(json.dumps({'pid': os.getpid()}))
 srv.serve_forever()
 '''
 
@@ -43,11 +43,11 @@ class HubVersions(unittest.TestCase):
         cls.new = base / 'proj06'; cls.new.mkdir()
         support.install(cls.new, home=cls.home)
         cls.pin = '0.6.0' if support.VERSION != '0.6.0' else '0.6.1'  # same major.minor: the launcher runs the installed engine
-        (cls.new / '.forgeloop/VERSION').write_text(cls.pin + '\n', encoding='utf-8')
+        (cls.new / '.axonloop/VERSION').write_text(cls.pin + '\n', encoding='utf-8')
         cls.old = base / 'proj05'
-        (cls.old / '.forgeloop/dashboard').mkdir(parents=True)
-        (cls.old / '.forgeloop/dashboard/server.py').write_text(STUB, encoding='utf-8')
-        (cls.old / '.forgeloop/project').mkdir()
+        (cls.old / '.axonloop/dashboard').mkdir(parents=True)
+        (cls.old / '.axonloop/dashboard/server.py').write_text(STUB, encoding='utf-8')
+        (cls.old / '.axonloop/project').mkdir()
         reg = {str(p.resolve()): {'name': p.name, 'seen': i} for i, p in enumerate((cls.old, cls.new), 1)}
         (cls.home / 'projects.json').write_text(json.dumps(reg), encoding='utf-8')
         s = socket.socket(); s.bind(('127.0.0.1', 0)); cls.port = s.getsockname()[1]; s.close()
@@ -59,7 +59,7 @@ class HubVersions(unittest.TestCase):
     def tearDownClass(cls):
         cls.hub.terminate(); cls.hub.wait(10); cls.hub.stdout.close(); cls.hub.stderr.close()
         for p in (cls.new, cls.old):  # stop the project servers the hub started
-            for f in (p / '.forgeloop/runtime/dashboard.json',):
+            for f in (p / '.axonloop/runtime/dashboard.json',):
                 try:
                     os.kill(json.loads(f.read_text())['pid'], signal.SIGTERM)
                 except Exception:

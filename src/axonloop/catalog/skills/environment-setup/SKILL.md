@@ -1,0 +1,5 @@
+---
+name: environment-setup
+description: "Detect project toolchain, configure dependencies, and verify host or isolated build targets."
+---
+Run `python .axonloop/fl.py environment` and inspect manifests/lockfiles plus missing tools. Read only official installation instructions for exact compatible versions. Preserve installed tools and locks; use project-local venv/toolchains and reproducible dependency installation. In explicitly authorized isolated dev mode run `fl.py environment --apply --authorized` after reviewing commands and scripts; in standard mode request approval for installs, external scripts, privileged changes, credentials, or destructive steps. Resolve unsupported stacks with a minimal documented setup task. Do not silently install global software, overwrite user environment variables, or start production services. Validate compiler/runtime versions and run a smoke build. Record setup commands, results, blockers, ports and target OS. Generate docs/setup.md for the user. Reuse existing containers/WSL/VM if suitable; do not assume one is faster.

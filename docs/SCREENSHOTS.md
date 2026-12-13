@@ -1,6 +1,6 @@
 # Screenshots
 
-Screenshots of the ForgeLoop dashboard, taken from the hub at `http://127.0.0.1:8765/` (local, no token needed) with a RustPanel project open. Files live in [screenshots/](screenshots/).
+Screenshots of the AxonLoop dashboard, taken from the hub at `http://127.0.0.1:8765/` (local, no token needed) with a RustPanel project open. Files live in [screenshots/](screenshots/).
 
 Version shown: **0.6.10**.
 

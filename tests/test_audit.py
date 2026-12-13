@@ -26,16 +26,16 @@ class Audit(unittest.TestCase):
         return json.loads(self.fl('project', 'audit').stdout)
 
     def test_clean_plan_reports_nothing_wrong(self):
-        before = (self.root / '.forgeloop/project/plan.json').read_text(encoding='utf-8')
+        before = (self.root / '.axonloop/project/plan.json').read_text(encoding='utf-8')
         a = self.audit()
         self.assertEqual(a['done'], 0)
         self.assertEqual(a['completed_more_than_once'], [])
         self.assertEqual(a['done_without_completion_event'], [])
         self.assertEqual(a['reopened_then_done'], [])
-        self.assertEqual((self.root / '.forgeloop/project/plan.json').read_text(encoding='utf-8'), before, 'audit must not write the plan')
+        self.assertEqual((self.root / '.axonloop/project/plan.json').read_text(encoding='utf-8'), before, 'audit must not write the plan')
 
     def test_detects_double_completion_in_archive(self):
-        hist = self.root / '.forgeloop/project/history'; hist.mkdir(parents=True, exist_ok=True)
+        hist = self.root / '.axonloop/project/history'; hist.mkdir(parents=True, exist_ok=True)
         lines = [{'at': '2026-12-01T00:00:00+00:00', 'action': 'complete', 'task': 'T-001', 'actor': None},
                  {'at': '2026-12-02T00:00:00+00:00', 'action': 'complete', 'task': 'T-001', 'actor': None},
                  {'at': '2026-12-02T00:00:01+00:00', 'action': 'reopen', 'task': 'T-001', 'reason': 'x'}]

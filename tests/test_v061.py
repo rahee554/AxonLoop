@@ -2,7 +2,7 @@
 import base64, hashlib, json, os, select, socket, subprocess, sys, tempfile, time, unittest, urllib.error, urllib.request
 from pathlib import Path
 import support
-support.require_full()  # slow end-to-end: set FORGELOOP_FULL_TESTS=1 to run
+support.require_full()  # slow end-to-end: set AXONLOOP_FULL_TESTS=1 to run
 
 sys.path.insert(0, str(support.ENGINE / 'dashboard'))
 import wsproto
@@ -67,7 +67,7 @@ class Dash:
 
     def __init__(self, root, env=None):
         self.root = root
-        self.proc = subprocess.Popen([sys.executable, str(Path(root) / '.forgeloop/fl.py'), 'dashboard', '--port', '0', '--no-browser'], cwd=root,
+        self.proc = subprocess.Popen([sys.executable, str(Path(root) / '.axonloop/fl.py'), 'dashboard', '--port', '0', '--no-browser'], cwd=root,
                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env or support.proj_env())
         self.url = self.proc.stdout.readline().strip().split()[-1]
         self.port = int(self.url.rsplit(':', 1)[1])
@@ -199,7 +199,7 @@ class Mcp(Base):
                 {'jsonrpc': '2.0', 'method': 'notifications/initialized'}]
         for i, (name, args) in enumerate(calls, 1):
             msgs.append({'jsonrpc': '2.0', 'id': i, 'method': 'tools/call', 'params': {'name': name, 'arguments': args}})
-        r = subprocess.run([sys.executable, str(self.root / '.forgeloop/fl.py'), 'mcp'], cwd=self.root, env=support.proj_env(), input=''.join(json.dumps(m) + '\n' for m in msgs),
+        r = subprocess.run([sys.executable, str(self.root / '.axonloop/fl.py'), 'mcp'], cwd=self.root, env=support.proj_env(), input=''.join(json.dumps(m) + '\n' for m in msgs),
                            capture_output=True, text=True, timeout=180)
         replies = {m['id']: m for m in map(json.loads, r.stdout.splitlines())}
         return replies
@@ -209,11 +209,11 @@ class Mcp(Base):
         return rep['isError'], json.loads(rep['content'][0]['text']) if not rep['isError'] else rep['content'][0]['text']
 
     def test_initialize_and_tools_list(self):
-        r = subprocess.run([sys.executable, str(self.root / '.forgeloop/fl.py'), 'mcp'], cwd=self.root, env=support.proj_env(), capture_output=True, text=True, timeout=60,
+        r = subprocess.run([sys.executable, str(self.root / '.axonloop/fl.py'), 'mcp'], cwd=self.root, env=support.proj_env(), capture_output=True, text=True, timeout=60,
                            input='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05"}}\n{"jsonrpc":"2.0","method":"notifications/initialized"}\n'
                                  '{"jsonrpc":"2.0","id":2,"method":"tools/list"}\nnot json\n{"jsonrpc":"2.0","id":3,"method":"nope"}\n')
         out = [json.loads(l) for l in r.stdout.splitlines()]
-        self.assertEqual(out[0]['result']['protocolVersion'], '2024-11-05'); self.assertEqual(out[0]['result']['serverInfo']['name'], 'forgeloop')
+        self.assertEqual(out[0]['result']['protocolVersion'], '2024-11-05'); self.assertEqual(out[0]['result']['serverInfo']['name'], 'axonloop')
         names = {t['name'] for t in out[1]['result']['tools']}
         want = {'plan_goal', 'split_task', 'estimate', 'critical_path', 'forecast', 'prioritize', 'merge_duplicates', 'rephase', 'assign', 'review_backlog', 'triage_findings',
                 'resolve_blockers', 'recover_stale', 'doctor_fix', 'health', 'risks', 'bottlenecks', 'velocity', 'drift', 'report', 'search', 'research_note', 'runner', 'ask',
@@ -232,7 +232,7 @@ class Mcp(Base):
         err, res = self.call('plan_goal', {'goal': 'Ship the release', 'tasks': [{'id': 'B-1', 'title': 'Cut release', 'acceptance': ['tagged'], 'files': ['release/'], 'deps': ['A-2']}]})
         self.assertFalse(err); self.assertEqual(res['ids'], ['B-1'])
         self.assertIn('B-1', self.fl('project', 'list').stdout)
-        self.assertIn('Goal: Ship the release', (self.root / '.forgeloop/project/plan.json').read_text(encoding='utf-8'))
+        self.assertIn('Goal: Ship the release', (self.root / '.axonloop/project/plan.json').read_text(encoding='utf-8'))
         r = self.session([('task_start', {'id': 'A-1', 'owner': 'w1'}), ('search', {'query': 'parser'}), ('learn_add', {'text': 'Parser needs fixtures', 'category': 'testing'})])
         start = json.loads(r[1]['result']['content'][0]['text']); self.assertEqual(len(start['lease']), 32)
         found = json.loads(r[2]['result']['content'][0]['text']); self.assertTrue(found['plan']); self.assertIn('code', found)
@@ -273,7 +273,7 @@ class Mcp(Base):
 class Apis(Base):
     def test_status_endpoint(self):
         self.assertTrue((self.root / '.mcp.json').is_file())
-        self.assertIn('forgeloop', json.loads((self.root / '.claude/settings.json').read_text())['enabledMcpjsonServers'])
+        self.assertIn('axonloop', json.loads((self.root / '.claude/settings.json').read_text())['enabledMcpjsonServers'])
         st = self.dash().get('/api/status')
         self.assertTrue(st['mcp']['registered']); self.assertTrue(st['mcp']['probe']['ok'], st['mcp']['probe']); self.assertGreaterEqual(st['mcp']['probe']['tools'], 30)
         self.assertTrue(st['claude']['hooks']); self.assertIn(st['claude']['settings_mode'], ('normal', 'autonomous')); self.assertIn('agents', st['claude'])
@@ -286,7 +286,7 @@ class Apis(Base):
         self.assertEqual([t['id'] for t in d.get('/api/state')['startable']], ['A-1', 'A-3'])
         lease = json.loads(self.fl('project', 'claim', 'A-1', 'w').stdout)['lease']
         self.fl('project', 'submit', 'A-1', lease, 'done')
-        self.assertEqual([t['id'] for t in d.get('/api/startable')['tasks']], ['A-3'])
+        self.assertEqual([t['id'] for t in d.get('/api/startable')['tasks']], ['A-2', 'A-3'])  # A-2 builds on A-1, which waits for review: reviews are due last
         with self.assertRaises(urllib.error.HTTPError) as cm:  # the per-task Start uses runner focus: unknown tasks are refused, standard mode refuses a run
             d.post('/api/runner', {'action': 'start', 'focus': ['NOPE']})
         self.assertEqual(cm.exception.code, 400)
@@ -296,7 +296,7 @@ class Apis(Base):
         self.assertIsNone(d.get('/api/tests/runs')['command']['argv'])
         with self.assertRaises(urllib.error.HTTPError): d.post('/api/tests/run', {})
         d.post('/api/tests/command', {'command': 'python -c "print(42)"'})
-        self.assertEqual(json.loads((self.root / '.forgeloop/config/environment.json').read_text())['testing']['command'][-1], 'print(42)')
+        self.assertEqual(json.loads((self.root / '.axonloop/config/environment.json').read_text())['testing']['command'][-1], 'print(42)')
         run = d.post('/api/tests/run', {})
         with self.assertRaises(urllib.error.HTTPError): d.post('/api/tests/run', {})  # one at a time
         for _ in range(60):
@@ -318,7 +318,7 @@ class Apis(Base):
     def test_logs_api_tails_and_filters(self):
         support.fl(self.root, 'hook', 'lifecycle', stdin=json.dumps({'hook_event_name': 'SessionStart', 'session_id': 's-logs'}))
         support.fl(self.root, 'hook', 'lifecycle', stdin=json.dumps({'hook_event_name': 'SessionEnd', 'session_id': 's-logs'}))
-        run = self.root / '.forgeloop/runtime/runner'; run.mkdir(parents=True, exist_ok=True)
+        run = self.root / '.axonloop/runtime/runner'; run.mkdir(parents=True, exist_ok=True)
         (run / 'run-20260101-000000.log').write_text('plain line one\n{"type":"result","subtype":"success","num_turns":3,"total_cost_usd":0.5}\nplain line three\n')
         d = self.dash()
         src = {x['id']: x for x in d.get('/api/logs')['sources']}
@@ -354,7 +354,7 @@ class Lessons(Base):
         self.assertEqual(s['total'], 5); self.assertEqual(sorted(s['categories']), sorted(['workflow', 'owner-style', 'project', 'structure', 'errors', 'testing', 'performance', 'tooling']))
         o = s['categories']['owner-style']; self.assertEqual((o['count'], o['trend'], o['new_7d']), (1, 'new', 1)); self.assertEqual(o['lines'], ['Owner wants small PRs'])
         self.assertEqual((s['categories']['workflow']['count'], s['categories']['workflow']['lines'], s['categories']['workflow']['trend']), (0, [], 'none'))
-        self.assertTrue((self.root / '.forgeloop/project/lessons-summary.json').is_file())
+        self.assertTrue((self.root / '.axonloop/project/lessons-summary.json').is_file())
         dist = self.learn('distill', '--category', 'owner-style'); self.assertEqual(list(dist['candidates']), ['owner-style'])
         self.assertEqual(self.learn('distill', '--category', 'testing', '--min', '2')['candidates'], {})
         lid = self.learn('list', '--category', 'errors')[0]['id']
@@ -395,7 +395,7 @@ class Lessons(Base):
     def test_maintenance_prunes_lessons(self):
         self.learn('add', 'Short lived', '--category', 'project', '--days', '0')
         self.fl('maintenance')
-        self.assertEqual(json.loads((self.root / '.forgeloop/project/lessons.json').read_text())['lessons'], {})
+        self.assertEqual(json.loads((self.root / '.axonloop/project/lessons.json').read_text())['lessons'], {})
 
 
 class PlanCommands(Base):
@@ -414,25 +414,25 @@ class SetupHealing(unittest.TestCase):
         import shutil
         with tempfile.TemporaryDirectory() as t:
             home = Path(t) / 'home'; root = Path(t) / 'proj'; root.mkdir()
-            denv, penv = support.dev_env(FORGELOOP_HOME=str(home)), support.proj_env(home)
+            denv, penv = support.dev_env(AXONLOOP_HOME=str(home)), support.proj_env(home)
             out = json.loads(support.dev('setup', env=denv).stdout)
             self.assertEqual(out['installed'], [support.VERSION]); self.assertFalse(out['on_path']); self.assertIn('--path', out['next'])
             support.install(root, home=home)
             doc = json.loads(support.fl(root, 'doctor', env=penv).stdout)
             self.assertTrue(doc['ok'], doc['problems'])
             self.assertTrue(all(p.get('fix') for p in doc['problems'] if p['level'] != 'info' or p['check'] in ('path', 'trust')), doc['problems'])
-            self.assertIn('forgeloop setup --path', [p for p in doc['problems'] if p['check'] == 'path'][0]['fix'])
+            self.assertIn('axonloop setup --path', [p for p in doc['problems'] if p['check'] == 'path'][0]['fix'])
             shutil.rmtree(home / 'engines')  # the engine disappears
             r = support.fl(root, 'doctor', env=penv)
-            self.assertNotEqual(r.returncode, 0); self.assertIn('no engine', r.stderr); self.assertIn('forgeloop setup', r.stderr); self.assertIn('fl.py vendor', r.stderr)
+            self.assertNotEqual(r.returncode, 0); self.assertIn('no engine', r.stderr); self.assertIn('axonloop setup', r.stderr); self.assertIn('fl.py vendor', r.stderr)
             support.dev('setup', env=denv)
             r = support.fl(root, 'doctor', env=penv)
             self.assertTrue(json.loads(r.stdout)['ok'], r.stdout + r.stderr)
             # a project with an old pin finds the new engine and is told how to update
-            (root / '.forgeloop/VERSION').write_text('9.0.1\n')
+            (root / '.axonloop/VERSION').write_text('9.0.1\n')
             r = support.fl(root, 'version', env=penv)
             self.assertNotEqual(r.returncode, 0); self.assertIn('no engine', r.stderr)  # other major: no silent guess
-            (root / '.forgeloop/VERSION').write_text(f"{support.VERSION.split('.')[0]}.0.1\n")
+            (root / '.axonloop/VERSION').write_text(f"{support.VERSION.split('.')[0]}.0.1\n")
             r = support.fl(root, 'version', env=penv)
             self.assertEqual(r.returncode, 0, r.stderr); self.assertIn('update apply', r.stderr)
             doc = json.loads(support.fl(root, 'doctor', env=penv).stdout)
@@ -441,7 +441,7 @@ class SetupHealing(unittest.TestCase):
     def test_install_guide_ships_with_projects_and_matches(self):
         a = (support.REPO / 'docs/INSTALL.md').read_text(encoding='utf-8'); b = (support.ENGINE / 'docs/protocols/install.md').read_text(encoding='utf-8')
         self.assertEqual(a, b)
-        for section in ('## A. Global setup', '## B. Add ForgeLoop', '## C. Migrating', '## D. Troubleshooting'):
+        for section in ('## A. Global setup', '## B. Add AxonLoop', '## C. Migrating', '## D. Troubleshooting'):
             self.assertIn(section, a)
 
 
@@ -452,7 +452,7 @@ class Registration(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             f = Path(t) / '.mcp.json'; f.write_text(json.dumps({'mcpServers': {'other': {'command': 'x'}}}))
             self.assertEqual(harness.register_mcp(t), 'added'); self.assertEqual(harness.register_mcp(t), 'unchanged')
-            servers = json.loads(f.read_text())['mcpServers']; self.assertEqual(set(servers), {'other', 'forgeloop'})
+            servers = json.loads(f.read_text())['mcpServers']; self.assertEqual(set(servers), {'other', 'axonloop'})
             f.write_text('{broken'); self.assertEqual(harness.register_mcp(t), 'invalid'); self.assertEqual(f.read_text(), '{broken')
 
 

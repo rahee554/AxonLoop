@@ -2,7 +2,7 @@
 import json, os, subprocess, sys, tempfile, unittest
 from pathlib import Path
 import support
-support.require_full()  # slow end-to-end: set FORGELOOP_FULL_TESTS=1 to run
+support.require_full()  # slow end-to-end: set AXONLOOP_FULL_TESTS=1 to run
 ROOT = support.REPO
 sys.path.insert(0, str(support.ENGINE / 'integrations/claude/hooks'))
 import bash_guard
@@ -15,26 +15,26 @@ def task(i, title=None, deps=(), files=None):
 
 class V03(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(); self.root = Path(self.tmp.name) / 'p'; self.root.mkdir()
+        self.tmp = tempfile.TemporaryDirectory(prefix='axonloop-tests-'); self.root = Path(self.tmp.name) / 'p'; self.root.mkdir()
         self.env = support.proj_env(support.new_home(Path(self.tmp.name) / 'home'))
-        self.sh('.forgeloop/scripts/install.py', str(self.root), '--apply', cwd=ROOT)
+        self.sh('.axonloop/scripts/install.py', str(self.root), '--apply', '--standard', cwd=ROOT)
 
     def tearDown(self): self.tmp.cleanup()
 
     def sh(self, script, *args, cwd=None, ok=True):
-        if cwd == ROOT:  # 0.5: install.py from the source; 0.6: `python -m forgeloop install`
-            r = support.dev(*support.translate(script), *args, env=support.dev_env(FORGELOOP_HOME=self.env['FORGELOOP_HOME']), check=False)
+        if cwd == ROOT:  # 0.5: install.py from the source; 0.6: `python -m axonloop install`
+            r = support.dev(*support.translate(script), *args, env=support.dev_env(AXONLOOP_HOME=self.env['AXONLOOP_HOME']), check=False)
             self.assertEqual(r.returncode == 0, ok, r.stdout + r.stderr); return r.stdout + r.stderr
         cwd = cwd or self.root
-        r = subprocess.run([sys.executable, str(cwd / '.forgeloop/fl.py'), *support.translate(script), *args], cwd=cwd, capture_output=True, text=True, timeout=30, env=self.env)
+        r = subprocess.run([sys.executable, str(cwd / '.axonloop/fl.py'), *support.translate(script), *args], cwd=cwd, capture_output=True, text=True, timeout=30, env=self.env)
         self.assertEqual(r.returncode == 0, ok, r.stdout + r.stderr); return r.stdout + r.stderr
 
-    def p(self, *args, ok=True): return self.sh('.forgeloop/scripts/project.py', *args, ok=ok)
+    def p(self, *args, ok=True): return self.sh('.axonloop/scripts/project.py', *args, ok=ok)
 
     def importing(self, tasks, ok=True):
         f = self.root / 'tasks.json'; f.write_text(json.dumps(tasks)); return self.p('import', str(f), ok=ok)
 
-    def answer(self, *args): return json.loads(self.sh('.forgeloop/scripts/answer.py', *args))
+    def answer(self, *args): return json.loads(self.sh('.axonloop/scripts/answer.py', *args))
 
     def test_duplicate_titles_rejected_unless_explicit(self):
         self.importing([task(1, 'Add login page')])
@@ -51,8 +51,8 @@ class V03(unittest.TestCase):
         self.assertEqual([x['id'] for x in self.answer('search', 'api')], ['FL-002'])
 
     def test_review_backlog_blocks_new_claims(self):
-        envf = self.root / '.forgeloop/config/environment.json'
-        cfg = json.loads(envf.read_text()); cfg['health']['max_review_backlog'] = 0; envf.write_text(json.dumps(cfg))
+        envf = self.root / '.axonloop/config/environment.json'
+        cfg = json.loads(envf.read_text()); cfg['health']['max_review_backlog'] = 0; cfg['health']['enforce_review_limit'] = True; envf.write_text(json.dumps(cfg))
         self.importing([task(1), task(2)])
         lease = json.loads(self.p('claim', 'FL-001', 'agent-a'))['lease']
         self.p('submit', 'FL-001', lease, 'ran tests')
@@ -66,7 +66,7 @@ class V03(unittest.TestCase):
         st = self.root / '.claude/settings.json'; s = json.loads(st.read_text())
         s['permissions']['allow'].append('Bash(*)'); s['hooks']['Bogus'] = []; st.write_text(json.dumps(s))
         (self.root / '.claude/agents/critic-security.md').write_text('---\nname: critic-security\ndescription: "x"\nmodel: sonnet\ntools: Read, Edit\n---\n')
-        checks = {p['check'] for p in json.loads(self.sh('.forgeloop/scripts/doctor.py'))['problems']}
+        checks = {p['check'] for p in json.loads(self.sh('.axonloop/scripts/doctor.py'))['problems']}
         for c in ('root-clutter', 'instruction-size', 'instruction-drift', 'portability', 'permissions', 'hooks', 'agent-tools'):
             self.assertIn(c, checks)
 
@@ -79,12 +79,12 @@ class V03(unittest.TestCase):
         self.assertEqual(json.loads(r.stdout)['hookSpecificOutput']['permissionDecision'], 'ask')
 
     def test_agent_cli_and_registry(self):
-        self.sh('.forgeloop/scripts/agents.py', 'start', '--runtime', 'codex', '--session', 's1', '--agent', 'a1', '--type', 'backend-engineer')
+        self.sh('.axonloop/scripts/agents.py', 'start', '--runtime', 'codex', '--session', 's1', '--agent', 'a1', '--type', 'backend-engineer')
         a = self.answer('agents')
         self.assertEqual((a[0]['session_id'], a[0]['status']), ('codex:s1', 'running'))
-        self.sh('.forgeloop/scripts/agents.py', 'start', '--runtime', 'codex', '--session', 'bad id', '--agent', 'a', ok=False)
+        self.sh('.axonloop/scripts/agents.py', 'start', '--runtime', 'codex', '--session', 'bad id', '--agent', 'a', ok=False)
         sys.path[:0] = [str(support.SRC), str(support.ENGINE / 'core')]
-        os.environ['FORGELOOP_HOME'] = self.env['FORGELOOP_HOME']
+        os.environ['AXONLOOP_HOME'] = self.env['AXONLOOP_HOME']
         import importlib, registry; importlib.reload(registry)
         registry.register(self.root, 'demo', 'http://127.0.0.1:9')
         self.assertEqual([p['name'] for p in registry.projects(self.root)], ['demo'])

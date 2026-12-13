@@ -2,7 +2,7 @@
 import json, subprocess, sys, tempfile, unittest, urllib.error, urllib.request
 from pathlib import Path
 import support
-support.require_full()  # slow end-to-end: set FORGELOOP_FULL_TESTS=1 to run
+support.require_full()  # slow end-to-end: set AXONLOOP_FULL_TESTS=1 to run
 
 
 class Backend070(unittest.TestCase):
@@ -11,11 +11,11 @@ class Backend070(unittest.TestCase):
         support.install(self.root)
         prof = self.root / 'profile.json'; prof.write_text(json.dumps({'name': 'T', 'scope': 'demo', 'stack': ['Python']}))
         r = support.fl(self.root, 'project', 'onboard', prof); self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.dash = subprocess.Popen([sys.executable, str(self.root / '.forgeloop/fl.py'), 'dashboard', '--port', '0', '--no-browser'], cwd=self.root,
+        self.dash = subprocess.Popen([sys.executable, str(self.root / '.axonloop/fl.py'), 'dashboard', '--port', '0', '--no-browser'], cwd=self.root,
                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=support.proj_env())
         self.url = self.dash.stdout.readline().strip().split()[-1]
         self.token = self.get('/api/state')['token']
-        self.rt = self.root / '.forgeloop/runtime/runner'
+        self.rt = self.root / '.axonloop/runtime/runner'
 
     def tearDown(self):
         self.dash.terminate()
@@ -76,7 +76,7 @@ class Backend070(unittest.TestCase):
         self.assertEqual([c['role'] for c in chat], ['user', 'user']); self.assertEqual(set(chat[0]), {'role', 'text', 'ts'})
 
     def test_inbox_delivery_once(self):
-        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src/forgeloop/core'))
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src/axonloop/core'))
         import runnerchat
         a = runnerchat.add_message(self.rt, 'first'); runnerchat.add_message(self.rt, 'second')
         self.assertEqual(len(runnerchat.pending(self.rt)), 2)
@@ -93,11 +93,11 @@ class Backend070(unittest.TestCase):
         self.assertEqual(self.get('/api/mcp/status')['servers'][0]['status'], 'unknown')
         mcp.write_text(json.dumps({'mcpServers': {'other': {'command': 'x'}}}))
         self.assertEqual(self.get('/api/mcp/status')['servers'][0]['status'], 'disconnected')
-        mcp.write_text(json.dumps({'mcpServers': {'forgeloop': {'command': 'no-such-binary-xyz'}}}))
+        mcp.write_text(json.dumps({'mcpServers': {'axonloop': {'command': 'no-such-binary-xyz'}}}))
         self.assertEqual(self.get('/api/mcp/status')['servers'][0]['status'], 'disconnected')
-        mcp.write_text(json.dumps({'mcpServers': {'forgeloop': {'command': sys.executable}}}))
+        mcp.write_text(json.dumps({'mcpServers': {'axonloop': {'command': sys.executable}}}))
         s = self.get('/api/mcp/status')['servers'][0]
-        self.assertEqual((s['name'], s['status']), ('forgeloop', 'connected'))
+        self.assertEqual((s['name'], s['status']), ('axonloop', 'connected'))
 
     def test_update_info_shape(self):
         u = self.get('/api/update')
@@ -105,7 +105,7 @@ class Backend070(unittest.TestCase):
 
     def test_settings_validation(self):
         d = self.get('/api/settings')
-        self.assertEqual(set(d), {'remote_control', 'auto_update', 'runner_runtime', 'runner_model', 'concurrency'})
+        self.assertEqual(set(d), {'remote_control', 'auto_update', 'runner_runtime', 'runner_model', 'runner_effort', 'concurrency'})
         self.assertEqual(d['runner_model'], 'haiku')
         for bad in ({'nope': 1}, {'remote_control': 'yes'}, {'auto_update': 1}, {'runner_runtime': 'gpt'}, {'runner_model': 'gpt-9'}, {'concurrency': 0},
                     {'concurrency': 6}, {'concurrency': True}, {'concurrency': '2'}, {'concurrency': 2, 'extra': 1}):
@@ -113,7 +113,7 @@ class Backend070(unittest.TestCase):
         code, out = self.req('/api/settings', {'remote_control': True, 'runner_runtime': 'codex', 'concurrency': 5})
         self.assertEqual(code, 200); self.assertEqual((out['remote_control'], out['runner_runtime'], out['concurrency']), (True, 'codex', 5))
         self.assertEqual(self.get('/api/settings')['concurrency'], 5)
-        self.assertTrue((self.root / '.forgeloop/settings.json').is_file())
+        self.assertTrue((self.root / '.axonloop/settings.json').is_file())
 
 
 if __name__ == '__main__':

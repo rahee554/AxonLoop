@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "forgeloop": {
+    "axonloop": {
       "command": "python",
-      "args": ["src/forgeloop/__main__.py", "mcp"]
+      "args": ["src/axonloop/__main__.py", "mcp"]
     }
   }
 }

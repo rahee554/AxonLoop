@@ -1,18 +1,36 @@
-# ForgeLoop features, per project
+# AxonLoop features, per project
 
-`FL` = `python .forgeloop/fl.py` (run in the project). `P` = `FL project`, `Q` = `FL quality`. MCP tool names are for server `forgeloop` ([MCP.md](MCP.md)). Dashboard pages are in the left nav (`FL dashboard`). All project data lives under `.forgeloop/` in that project; the engine is global ([INSTALL.md](INSTALL.md)). Never edit `plan.json`; change it only through `P` or the MCP tools.
+`FL` = `python .axonloop/fl.py` (run in the project). `P` = `FL project`, `Q` = `FL quality`. MCP tool names are for server `axonloop` ([MCP.md](MCP.md)). Dashboard pages are in the left nav (`FL dashboard`). All project data lives under `.axonloop/` in that project; the engine is global ([INSTALL.md](INSTALL.md)). Never edit `plan.json`; change it only through `P` or the MCP tools.
 
 | Data | Path (per project) |
 |---|---|
-| plan, tasks, events, decisions, questions, tests, backups, findings | `.forgeloop/project/plan.json` (local, git-ignored) |
-| lessons | `.forgeloop/project/lessons.json`, `lessons-summary.json` |
-| settings, quotas, grants | `.forgeloop/config/environment.json` |
-| logs, test logs | `.forgeloop/logs/` |
-| runner state and logs | `.forgeloop/runtime/runner/` |
-| runtime caches, plan lock | `.forgeloop/runtime/` |
-| backups | `.forgeloop/backups/` |
+| plan, tasks, events, decisions, questions, tests, backups, findings | `.axonloop/project/plan.json` (local, git-ignored) |
+| lessons | `.axonloop/project/lessons.json`, `lessons-summary.json` |
+| settings, quotas, grants | `.axonloop/config/environment.json` |
+| logs, test logs | `.axonloop/logs/` |
+| runner state and logs | `.axonloop/runtime/runner/` |
+| runtime caches, plan lock | `.axonloop/runtime/` |
+| backups | `.axonloop/backups/` |
 | skills, agents | `.claude/skills/`, `.claude/agents/` |
 | MCP registration | `.mcp.json` |
+| setup gate | `.axonloop/config/setup.json` |
+
+## 0. Setup gate (0.7.3)
+| | |
+|---|---|
+| What | Eleven ordered steps every project finishes before any work starts: toolchain, register, instructions, requirements, research, environment, agents, skills, architecture, plan, lessons. Each step is checked automatically. Requirements, research, environment, agents and skills also need recorded evidence (research needs source URLs). A step cannot pass while an earlier one is open. Install creates the gate, writes the root `CLAUDE.md` AxonLoop section and registers the project. `update apply` adds the gate to older projects. |
+| Agent | `FL project-setup status` / `next` / `record STEP "evidence"` / `fix` / `complete` / `init`. Skills: `project-setup` (the procedure), `project-analyze`, `project-agents`, `project-update`, `axonloop-audit` (repair an existing install). The session-start hook prints the next step while the gate is open. |
+| Enforced | `P claim` and `FL runner start` are refused until `complete` passes. |
+| Data | `.axonloop/config/setup.json` (records, `completed_at`) |
+
+## 0b. Autopilot: decisions, auto-unblock, auto-continue (0.7.4)
+| | |
+|---|---|
+| What | `decisions.mode`: `manual`, `auto` (answer with the recommended option after N minutes) or `supervisor` (the decision-supervisor agent, Opus, decides and gives a rationale, escalating money, credentials, legal and production questions; falls back to the recommendation after a timeout). `blockers.auto_unblock` frees tasks whose blockers are cleared (never credentials or external). `blockers.auto_continue` restarts the runner when work is freed (autonomous mode, setup complete). |
+| Agent | `FL autopilot status/run/questions`; in supervisor mode `answer next` shows `decide` items: launch `decision-supervisor` (skill `project-decide`). Agents never change the modes. |
+| Owner | **Owner decisions** page: Autopilot card (mode, delay or timeout, auto-unblock, Run now). **Blockers** page: auto-unblock and auto-continue toggles. CLI: `FL autopilot set ...` |
+| Runs | session hooks, every runner cycle, every minute while the dashboard is open |
+| Data | `environment.json` `decisions`, `blockers`; `runtime/autopilot.json`; `logs/autopilot.log`; answers are recorded with `by: auto` or `by: supervisor` |
 
 ## 1. Plan, tasks, DAG
 | | |
@@ -60,7 +78,7 @@
 | What | A supervised unattended loop that runs the agent runtime (Claude or Codex) until no work is left or owner-blocked work remains. Refuses outside autonomous mode and in untrusted Claude folders. |
 | Agent | `FL runner start [--runtime claude/codex] [--focus ID,ID]`, `stop`, `status`. MCP: `runner` |
 | Owner | Autonomous page: **Start working** (whole plan), per-task **Start**, **Start next**, and the **Startable now** panel (planned tasks with all deps done) |
-| Data | `.forgeloop/runtime/runner/` (state and logs; Logs page, Runner tab). Verified: outside autonomous mode `runner start` prints the autonomy fix |
+| Data | `.axonloop/runtime/runner/` (state and logs; Logs page, Runner tab). Verified: outside autonomous mode `runner start` prints the autonomy fix |
 
 ## 7. Owner questions and decisions
 | | |
@@ -94,13 +112,13 @@
 | `project-docs` | write and update docs against verified behavior | concise docs |
 | `project-skill-scout` | find and vet third-party skills | notes via `project-research` (MCP `research_note`) |
 
-Agents: `.claude/skills/<name>/SKILL.md`, invoked by name (`/project-architect`) or by the onboarding order in [design.md](../src/forgeloop/docs/protocols/design.md). Owner: the Workspace page lists installed skills and agents. Data: `.claude/skills/`, project docs under `docs/`.
+Agents: `.claude/skills/<name>/SKILL.md`, invoked by name (`/project-architect`) or by the onboarding order in [design.md](../src/axonloop/docs/protocols/design.md). Owner: the Workspace page lists installed skills and agents. Data: `.claude/skills/`, project docs under `docs/`.
 
 ## 11. Roundtable and critique
 | | |
 |---|---|
 | What | Independent reviewers (not the task owner) challenge a plan or change; findings are triaged and verified. |
-| Agent | Skill `project-roundtable`; `FL findings ...` (list, triage, verify); MCP `triage_findings`; protocol [review.md](../src/forgeloop/docs/protocols/review.md) |
+| Agent | Skill `project-roundtable`; `FL findings ...` (list, triage, verify); MCP `triage_findings`; protocol [review.md](../src/axonloop/docs/protocols/review.md) |
 | Owner | Quality page (open findings) |
 | Data | `plan.json` (`findings`) |
 
@@ -108,9 +126,9 @@ Agents: `.claude/skills/<name>/SKILL.md`, invoked by name (`/project-architect`)
 | | |
 |---|---|
 | What | Tests are registered as executable argv (no shell) with task ids and fingerprint paths. A change to a fingerprinted file makes a test stale. Failing or stale required tests block completion. |
-| Agent | `Q register test.json` (template `.forgeloop/docs/templates/test.json`), `Q run TEST_ID`, `Q status`, `FL answer testing [ID]`, `FL browser spec.json` |
+| Agent | `Q register test.json` (template `.axonloop/docs/templates/test.json`), `Q run TEST_ID`, `Q status`, `FL answer testing [ID]`, `FL browser spec.json` |
 | Owner | Tests page (runs, status, live run indicator); Quality page |
-| Data | `plan.json` (`tests`); run logs `.forgeloop/logs/test-<id>.log` |
+| Data | `plan.json` (`tests`); run logs `.axonloop/logs/test-<id>.log` |
 
 ## 13. Logs
 | | |
@@ -118,7 +136,7 @@ Agents: `.claude/skills/<name>/SKILL.md`, invoked by name (`/project-architect`)
 | What | Hook, test, maintenance and runner logs, redacted at source. Old generated logs are pruned by policy. |
 | Agent | `Q clean-logs [--apply]`, `FL maintenance` |
 | Owner | Logs page (tabs incl. Hooks and Runner) |
-| Data | `.forgeloop/logs/`, `.forgeloop/runtime/runner/` |
+| Data | `.axonloop/logs/`, `.axonloop/runtime/runner/` |
 
 ## 14. Status (MCP, Claude Code, Codex)
 | | |
@@ -142,15 +160,15 @@ Agents: `.claude/skills/<name>/SKILL.md`, invoked by name (`/project-architect`)
 | What | One hub port (8765) serves every project at `/p/<key>/`; each project runs its own dashboard process on a free port. |
 | Agent | `FL dashboard` (opens the project in the hub), `FL projects` (registry), `FL hub` (starts the hub: it runs in the foreground) |
 | Owner | project switcher in the header |
-| Data | global `~/.forgeloop/projects.json` (set `FORGELOOP_HOME` to move it); port override `dashboard.preferred_port` in `config/environment.json` |
+| Data | global `~/.axonloop/projects.json` (set `AXONLOOP_HOME` to move it); port override `dashboard.preferred_port` in `config/environment.json` |
 
 ## 17. Versions, update, global engine, vendor
 | | |
 |---|---|
-| What | The engine lives once per machine in `~/.forgeloop/engines/<version>/`; each project pins a version. Update is safe: your edits are kept. |
-| Agent | `FL version`, `FL update check [--force]`, `FL update apply [--to VERSION] [--dry-run]`, `FL update apply --mode global` (0.5 projects), `FL update adopt`, `FL vendor` (copy into `.forgeloop/engine` for CI; delete it to go back), machine: `forgeloop setup` |
+| What | The engine lives once per machine in `~/.axonloop/engines/<version>/`; each project pins a version. Update is safe: your edits are kept. |
+| Agent | `FL version`, `FL update check [--force]`, `FL update apply [--to VERSION] [--dry-run]`, `FL update apply --mode global` (0.5 projects), `FL update adopt`, `FL vendor` (copy into `.axonloop/engine` for CI; delete it to go back), machine: `axonloop setup` |
 | Owner | update notice and Status page |
-| Data | `.forgeloop/VERSION`, `installed.json`, `source.json`, `runtime/update.json`; global `~/.forgeloop/` |
+| Data | `.axonloop/VERSION`, `installed.json`, `source.json`, `runtime/update.json`; global `~/.axonloop/` |
 
 ## 18. Doctor
 | | |
@@ -174,7 +192,7 @@ Agents: `.claude/skills/<name>/SKILL.md`, invoked by name (`/project-architect`)
 | What | Snapshot of files before a risky edit, tied to a claimed task; kept until the commit is verified. |
 | Agent | `Q snapshot ID path1 path2` (task must be claimed), `Q commit ID[,ID] "type: message"` (cleans verified backups), `Q cleanup-backups` |
 | Owner | Quality page |
-| Data | `.forgeloop/backups/`; entries in `plan.json` (`backups`) |
+| Data | `.axonloop/backups/`; entries in `plan.json` (`backups`) |
 
 ## 21. The changelog
 | | |

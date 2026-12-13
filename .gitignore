@@ -10,10 +10,13 @@ Thumbs.db
 node_modules/
 .playwright-mcp/
 
-# ForgeLoop managing this repo: local project data (plan, config, runtime, fl.py), never committed
-/.forgeloop/
+# AxonLoop managing this repo: local project data (plan, config, runtime, fl.py), never committed
+/.axonloop/
 .claude/settings.local.json
 .claude/settings.backup.json
 *.egg-info/
 build/
 dist/
+
+# local transcripts
+sample-transcript.txt

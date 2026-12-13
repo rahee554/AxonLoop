@@ -1,0 +1,173 @@
+{
+  "_doc": "What the installer copies. 'core' always; a tag entry only when the target project has that tag. The onboarding AI then writes project-specific agents for anything missing (see project-onboard step 'Agents').",
+  "detect": {
+    "rust": [
+      "Cargo.toml"
+    ],
+    "go": [
+      "go.mod"
+    ],
+    "php": [
+      "composer.json"
+    ],
+    "laravel": [
+      "artisan"
+    ],
+    "node": [
+      "package.json"
+    ],
+    "python": [
+      "pyproject.toml",
+      "requirements.txt",
+      "setup.py"
+    ],
+    "dotnet": [
+      "*.csproj",
+      "*.sln"
+    ],
+    "java": [
+      "pom.xml",
+      "build.gradle",
+      "build.gradle.kts"
+    ],
+    "web-ui": [
+      "templates/",
+      "assets/",
+      "public/",
+      "src/components/",
+      "resources/views/",
+      "*.html"
+    ],
+    "database": [
+      "migrations/",
+      "database/",
+      "prisma/",
+      "*.sql"
+    ],
+    "deploy": [
+      "Dockerfile",
+      "docker-compose.yml",
+      "compose.yaml",
+      ".github/workflows/",
+      "Vagrantfile",
+      "packaging/"
+    ],
+    "multi-language": []
+  },
+  "agents": {
+    "core": [
+      "coordinator",
+      "update-adapter",
+      "improvement-agent",
+      "blocker-resolver",
+      "git-coordinator",
+      "repository-inspector",
+      "research-agent",
+      "maintenance-agent",
+      "docs-engineer",
+      "test-engineer",
+      "architect",
+      "security-reviewer",
+      "critic-correctness",
+      "critic-necessity",
+      "critic-security",
+      "critic-tests",
+      "critic-maintainability",
+      "critic-architecture",
+      "critic-reliability",
+      "implementer-quick",
+      "implementer",
+      "implementer-deep",
+      "decision-supervisor",
+      "recommender"
+    ],
+    "web-ui": [
+      "frontend-engineer",
+      "ui-designer",
+      "critic-ux",
+      "visual-test-haiku"
+    ],
+    "node": [
+      "frontend-engineer",
+      "backend-engineer"
+    ],
+    "rust": [
+      "rust-engineer",
+      "backend-engineer",
+      "performance-engineer",
+      "critic-performance"
+    ],
+    "go": [
+      "go-engineer",
+      "backend-engineer",
+      "performance-engineer",
+      "critic-performance"
+    ],
+    "laravel": [
+      "laravel-engineer"
+    ],
+    "php": [
+      "backend-engineer"
+    ],
+    "python": [
+      "backend-engineer"
+    ],
+    "dotnet": [
+      "backend-engineer"
+    ],
+    "java": [
+      "backend-engineer"
+    ],
+    "database": [
+      "data-engineer",
+      "critic-data"
+    ],
+    "deploy": [
+      "devops-engineer"
+    ],
+    "multi-language": [
+      "integration-engineer"
+    ]
+  },
+  "skills": {
+    "core": [
+      "project-setup",
+      "project-analyze",
+      "project-update",
+      "project-agents",
+      "axonloop-audit",
+      "project-onboard",
+      "project-decide",
+      "project-run",
+      "project-status",
+      "project-migrate",
+      "project-blocker",
+      "project-commit",
+      "project-maintenance",
+      "project-research",
+      "project-roundtable",
+      "project-testing",
+      "environment-setup",
+      "project-architect",
+      "project-ponytail",
+      "project-docs",
+      "project-skill-scout",
+      "axonloop-setup",
+      "security-workflow",
+      "build-optimization"
+    ],
+    "rust": [
+      "rust-workflow"
+    ],
+    "go": [
+      "go-workflow"
+    ],
+    "laravel": [
+      "laravel-workflow"
+    ],
+    "web-ui": [
+      "web-ui-workflow",
+      "fast-browser-testing"
+    ]
+  }
+}

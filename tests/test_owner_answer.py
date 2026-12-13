@@ -2,7 +2,7 @@
 import json, subprocess, sys, tempfile, unittest, urllib.request
 from pathlib import Path
 import support
-support.require_full()  # slow end-to-end: set FORGELOOP_FULL_TESTS=1 to run
+support.require_full()  # slow end-to-end: set AXONLOOP_FULL_TESTS=1 to run
 
 
 class OwnerAnswer(unittest.TestCase):
@@ -15,7 +15,7 @@ class OwnerAnswer(unittest.TestCase):
                                                            'deps': [], 'files': ['src'], 'acceptance': ['done'], 'model': 'sonnet', 'risk': 'normal', 'priority': 50}]))
         self.fl('project', 'import', self.root / 'tasks.json')
         self.fl('project', 'ask', 'Which option should T-001 use?', '--option', 'A', '--option', 'B', '--recommend', '0', '--task', 'T-001', '--context', 'test')
-        self.dash = subprocess.Popen([sys.executable, str(self.root / '.forgeloop/fl.py'), 'dashboard', '--port', '0', '--no-browser'], cwd=self.root,
+        self.dash = subprocess.Popen([sys.executable, str(self.root / '.axonloop/fl.py'), 'dashboard', '--port', '0', '--no-browser'], cwd=self.root,
                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=support.proj_env())
         self.url = self.dash.stdout.readline().strip().split()[-1]
         self.token = self.get('/api/state')['token']

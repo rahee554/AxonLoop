@@ -1,15 +1,15 @@
-"""FL-061: `pip install <repo>` (git/clone only, no PyPI) into a clean venv, then `forgeloop setup` and a project's fl.py work.
+"""FL-061: `pip install <repo>` (git/clone only, no PyPI) into a clean venv, then `axonloop setup` and a project's fl.py work.
 
 Offline: the repo is copied to a temp dir and installed with --no-build-isolation --no-deps, so setuptools must be importable by
 the interpreter running the tests (its folder is put on PYTHONPATH for the pip step). Otherwise the test is skipped.
 """
 import support
-support.require_full()  # slow end-to-end: set FORGELOOP_FULL_TESTS=1 to run
+support.require_full()  # slow end-to-end: set AXONLOOP_FULL_TESTS=1 to run
 import json, os, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-VERSION = (REPO / 'src/forgeloop/VERSION').read_text().strip()
+VERSION = (REPO / 'src/axonloop/VERSION').read_text().strip()
 
 
 def _reason():
@@ -26,11 +26,11 @@ class PipInstall(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         import setuptools
-        cls.tmp = Path(tempfile.mkdtemp(prefix='forgeloop-pip-'))
+        cls.tmp = Path(tempfile.mkdtemp(prefix='axonloop-pip-'))
         cls.addClassCleanup(shutil.rmtree, cls.tmp, True)
         cls.home = cls.tmp / 'home'
-        cls.env = {k: v for k, v in os.environ.items() if k not in ('PYTHONPATH', 'FORGELOOP_PROJECT', 'CLAUDE_PROJECT_DIR', 'FORGELOOP_MODE')}
-        cls.env.update(FORGELOOP_HOME=str(cls.home), PIP_DISABLE_PIP_VERSION_CHECK='1', PYTHONIOENCODING='utf-8')
+        cls.env = {k: v for k, v in os.environ.items() if k not in ('PYTHONPATH', 'AXONLOOP_PROJECT', 'CLAUDE_PROJECT_DIR', 'AXONLOOP_MODE')}
+        cls.env.update(AXONLOOP_HOME=str(cls.home), PIP_DISABLE_PIP_VERSION_CHECK='1', PYTHONIOENCODING='utf-8')
         # a copy of the repo, so the build leaves no build/ or egg-info in the working tree
         cls.srcdir = cls.tmp / 'repo'
         cls.srcdir.mkdir()
@@ -41,7 +41,7 @@ class PipInstall(unittest.TestCase):
         subprocess.run([sys.executable, '-m', 'venv', str(cls.venv)], check=True, capture_output=True, timeout=300)
         scripts = cls.venv / ('Scripts' if os.name == 'nt' else 'bin')
         cls.py = scripts / ('python.exe' if os.name == 'nt' else 'python')
-        cls.cli = scripts / ('forgeloop.exe' if os.name == 'nt' else 'forgeloop')
+        cls.cli = scripts / ('axonloop.exe' if os.name == 'nt' else 'axonloop')
         r = subprocess.run([str(cls.py), '-m', 'pip', 'install', '--no-build-isolation', '--no-deps', '--no-index', str(cls.srcdir)],
                            capture_output=True, text=True, timeout=600,
                            env={**cls.env, 'PYTHONPATH': str(Path(setuptools.__file__).resolve().parents[1])})  # setuptools only for the build
@@ -55,7 +55,7 @@ class PipInstall(unittest.TestCase):
         return r
 
     def test_1_package_data_is_installed(self):
-        pkg = Path(self.run_py('-I', '-c', 'import forgeloop.cli as c; print(c.ENGINE)').stdout.strip())
+        pkg = Path(self.run_py('-I', '-c', 'import axonloop.cli as c; print(c.ENGINE)').stdout.strip())
         self.assertIn('site-packages', pkg.parts, str(pkg))
         for rel in ('VERSION', 'cli.py', 'launcher/fl.py', 'launcher/global.py', 'dashboard/assets', 'dashboard/frontend',
                     'integrations/claude/profiles', 'integrations/claude/hooks/lifecycle.py', 'templates', 'catalog/skills', 'catalog/agents'):
@@ -68,19 +68,19 @@ class PipInstall(unittest.TestCase):
         self.assertTrue(self.cli.is_file(), 'console script not created: ' + str(self.cli))
         out = json.loads(subprocess.run([str(self.cli), 'setup'], cwd=self.tmp, env=self.env, capture_output=True, text=True, timeout=180, check=True).stdout)
         self.assertEqual(out['version'], VERSION)
-        eng = self.home / 'engines' / VERSION / 'forgeloop'
+        eng = self.home / 'engines' / VERSION / 'axonloop'
         self.assertTrue((eng / 'cli.py').is_file())
         self.assertTrue((eng / 'VERSION').is_file() and any((eng / 'dashboard/frontend').rglob('*.js')))
         self.assertEqual((self.home / 'engines/current.txt').read_text().strip(), VERSION)
-        self.assertTrue((self.home / 'bin/forgeloop.py').is_file())
+        self.assertTrue((self.home / 'bin/axonloop.py').is_file())
         proj = self.tmp / 'proj'
         proj.mkdir()
         subprocess.run(['git', 'init', '-q', str(proj)], check=False, capture_output=True)
         r = subprocess.run([str(self.cli), 'install', str(proj), '--apply'], cwd=self.tmp, env=self.env, capture_output=True, text=True, timeout=180)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        fl = proj / '.forgeloop/fl.py'
+        fl = proj / '.axonloop/fl.py'
         self.assertTrue(fl.is_file())
-        # global engine copy in FORGELOOP_HOME
+        # global engine copy in AXONLOOP_HOME
         s = self.run_py(fl, 'status', cwd=proj)
         self.assertTrue(s.stdout.strip(), s.stderr)
         v = self.run_py(fl, 'version', cwd=proj)
@@ -90,12 +90,12 @@ class PipInstall(unittest.TestCase):
 
     def test_3_launcher_falls_back_to_importable_package(self):
         proj = self.tmp / 'proj'
-        if not (proj / '.forgeloop/fl.py').is_file():
+        if not (proj / '.axonloop/fl.py').is_file():
             self.skipTest('depends on test_2')
-        shutil.rmtree(self.home / 'engines')  # no engine in FORGELOOP_HOME: the pip-installed package must be used
-        v = self.run_py(proj / '.forgeloop/fl.py', 'version', cwd=proj)
+        shutil.rmtree(self.home / 'engines')  # no engine in AXONLOOP_HOME: the pip-installed package must be used
+        v = self.run_py(proj / '.axonloop/fl.py', 'version', cwd=proj)
         self.assertIn('site-packages', Path(json.loads(v.stdout)['engine_path']).parts)
-        s = self.run_py(proj / '.forgeloop/fl.py', 'status', cwd=proj)
+        s = self.run_py(proj / '.axonloop/fl.py', 'status', cwd=proj)
         self.assertTrue(s.stdout.strip(), s.stderr)
 
 

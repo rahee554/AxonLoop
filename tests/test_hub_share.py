@@ -1,11 +1,11 @@
 """Hub access rules: this computer never needs the token; other machines need it; share links are for this computer only."""
 import support
-support.require_full()  # slow end-to-end: set FORGELOOP_FULL_TESTS=1 to run
+support.require_full()  # slow end-to-end: set AXONLOOP_FULL_TESTS=1 to run
 import sys, unittest
 from pathlib import Path
 from types import SimpleNamespace
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
-from forgeloop.dashboard.hub import Handler
+from axonloop.dashboard.hub import Handler
 
 
 def make(client, host, token=None, port=8765, query='/', cookie=''):

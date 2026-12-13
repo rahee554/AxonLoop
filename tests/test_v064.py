@@ -2,7 +2,7 @@
 import json, sys, tempfile, unittest
 from pathlib import Path
 import support
-support.require_full()  # slow end-to-end: set FORGELOOP_FULL_TESTS=1 to run
+support.require_full()  # slow end-to-end: set AXONLOOP_FULL_TESTS=1 to run
 
 sys.path[:0] = [str(support.SRC), str(support.ENGINE / 'core')]
 import agent_manager
@@ -24,7 +24,7 @@ class V064(unittest.TestCase):
         self.assertFalse(list(self.agents().glob('worker-*.md')))
 
     def test_update_renames_unedited_and_archives_edited_workers(self):
-        rec_path = self.root / '.forgeloop/installed.json'; rec = json.loads(rec_path.read_text())
+        rec_path = self.root / '.axonloop/installed.json'; rec = json.loads(rec_path.read_text())
         import hashlib
         sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
         clean, edited = self.agents() / 'worker-sonnet-medium.md', self.agents() / 'worker-opus-low.md'
@@ -39,14 +39,14 @@ class V064(unittest.TestCase):
         r = out['renamed_agents']
         self.assertEqual([x['old'] for x in r['removed']], ['.claude/agents/worker-sonnet-medium.md'])
         self.assertEqual([x['new'] for x in r['archived']], ['.claude/agents/implementer-deep.md'])
-        kept = list((self.root / '.forgeloop').glob('archive/renamed-agents-*/worker-opus-low.md'))
+        kept = list((self.root / '.axonloop').glob('archive/renamed-agents-*/worker-opus-low.md'))
         self.assertTrue(kept and 'my own rule' in kept[0].read_text())
         self.assertNotIn('.claude/agents/worker-sonnet-medium.md', json.loads(rec_path.read_text())['files'])
 
     def test_label_falls_back_to_task_title(self):
         t = {'SNX-BE-022': 'Add invoice export to the billing module now'}
-        self.assertEqual(agent_manager.display_label('Work ForgeLoop task SNX-BE-022', t, 'implementer'), 'SNX-BE-022 Add invoice export to the')
-        self.assertEqual(agent_manager.display_label('Work ForgeLoop task', t, 'implementer'), 'implementer')
+        self.assertEqual(agent_manager.display_label('Work AxonLoop task SNX-BE-022', t, 'implementer'), 'SNX-BE-022 Add invoice export to the')
+        self.assertEqual(agent_manager.display_label('Work AxonLoop task', t, 'implementer'), 'implementer')
         self.assertEqual(agent_manager.display_label('SNX-BE-022 Add export', t, 'implementer'), 'SNX-BE-022 Add export')
         self.assertEqual(agent_manager.display_label('Fix login bug', t), 'Fix login bug')
 

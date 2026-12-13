@@ -1,6 +1,6 @@
 {
   "permissions": {
-    "defaultMode": "dev",
+    "defaultMode": "default",
     "allow": [
       "Read",
       "Glob",
@@ -13,18 +13,18 @@
       "Bash(git add *)",
       "Bash(git mv *)",
       "Bash(python -m unittest*)",
-      "Bash(python -m forgeloop *)",
-      "Bash(python .forgeloop/fl.py *)",
-      "Bash(./forgeloop.cmd *)",
-      "Bash(forgeloop.cmd *)",
-      "Bash(./forgeloop *)",
+      "Bash(python -m axonloop *)",
+      "Bash(python .axonloop/fl.py *)",
+      "Bash(./axonloop.cmd *)",
+      "Bash(axonloop.cmd *)",
+      "Bash(./axonloop *)",
       "Bash(python -c *)",
       "Bash(node --check *)",
       "Bash(node -e *)",
       "Bash(git status *)",
       "Bash(git diff *)",
       "Bash(git log *)",
-      "Bash(python .forgeloop/fl.py project *)"
+      "Bash(python .axonloop/fl.py project *)"
     ],
     "ask": [
       "Bash(git push *)",
@@ -70,7 +70,9 @@
       "Edit(**/.env)",
       "Edit(**/.env.*)",
       "Read(**/*.pem)",
-      "Read(**/*.key)"
+      "Read(**/*.key)",
+      "Bash(python .axonloop/fl.py perms *)",
+      "Bash(py -3 .axonloop/fl.py perms *)"
     ]
   },
   "hooks": {
@@ -79,7 +81,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/src/forgeloop/__main__.py\" hook lifecycle",
+            "command": "python \"$CLAUDE_PROJECT_DIR/src/axonloop/__main__.py\" hook lifecycle",
             "timeout": 10
           }
         ]
@@ -90,7 +92,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/src/forgeloop/__main__.py\" hook lifecycle",
+            "command": "python \"$CLAUDE_PROJECT_DIR/src/axonloop/__main__.py\" hook lifecycle",
             "timeout": 10
           }
         ]
@@ -101,7 +103,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/src/forgeloop/__main__.py\" hook lifecycle",
+            "command": "python \"$CLAUDE_PROJECT_DIR/src/axonloop/__main__.py\" hook lifecycle",
             "timeout": 10
           }
         ]
@@ -112,7 +114,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/src/forgeloop/__main__.py\" hook lifecycle",
+            "command": "python \"$CLAUDE_PROJECT_DIR/src/axonloop/__main__.py\" hook lifecycle",
             "timeout": 10
           }
         ]
@@ -123,7 +125,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/src/forgeloop/__main__.py\" hook lifecycle",
+            "command": "python \"$CLAUDE_PROJECT_DIR/src/axonloop/__main__.py\" hook lifecycle",
             "timeout": 10
           }
         ]
@@ -135,7 +137,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/src/forgeloop/__main__.py\" hook lifecycle",
+            "command": "python \"$CLAUDE_PROJECT_DIR/src/axonloop/__main__.py\" hook lifecycle",
             "timeout": 10
           }
         ]
@@ -145,7 +147,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/src/forgeloop/__main__.py\" hook bash-guard",
+            "command": "python \"$CLAUDE_PROJECT_DIR/src/axonloop/__main__.py\" hook bash-guard",
             "timeout": 5
           }
         ]
@@ -158,6 +160,6 @@
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "0"
   },
   "enabledMcpjsonServers": [
-    "forgeloop"
+    "axonloop"
   ]
 }

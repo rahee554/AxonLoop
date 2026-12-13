@@ -1,0 +1,82 @@
+/* Additions for the live workspace. The base look comes from prototype.css (AxonLoop-Workspace-v5-Final). */
+.fill { flex: 1; min-height: 0; }
+.center { display: flex; justify-content: center; padding: 6px; }
+.banner { margin: 6px 10px 0; padding: 6px 10px; border: 1px solid var(--yellow); border-radius: 4px; color: var(--yellow); font-size: 12px; }
+.err { margin: 6px 0; padding: 6px 8px; border: 1px solid var(--red); border-radius: 4px; color: var(--red); font-size: 12px; white-space: pre-wrap; }
+.brandsub { font-weight: 400; font-size: 12px; }
+.block { display: block; }
+.block.ellipsis, .ellipsis.block { display: block; }
+
+.toasts { position: fixed; right: 14px; bottom: 34px; display: flex; flex-direction: column; gap: 6px; z-index: 60; }
+.toast.error { border-color: var(--red); color: var(--red); }
+
+.railinner { display: flex; flex-direction: column; min-height: 0; height: 100%; overflow: auto; }
+.railmain { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; text-align: left; padding: 5px 6px; }
+.railmain .text { min-width: 0; flex: 1; }
+.sessrow { display: flex; flex-direction: column; }
+.sessrow .railrow { display: flex; align-items: center; }
+.railrow.selected, .projectname.selected { background: var(--hover); }
+.agentrow { font-size: 12px; }
+.bashrow { font-size: 11px; padding-left: 22px; gap: 6px; }
+.statsline span + span { margin-left: 8px; }
+
+.ctxmenu { position: fixed; z-index: 70; min-width: 180px; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 4px; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
+.ctxmenu button { display: block; width: 100%; text-align: left; padding: 6px 10px; border-radius: 4px; }
+.ctxmenu button.danger { color: var(--red); }
+.ctxmenu button:disabled { opacity: .5; }
+
+.pickrows { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; max-height: 260px; overflow: auto; }
+.pickrow { display: grid; grid-template-columns: auto auto 1fr; gap: 6px 10px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+.pickrow .tiny { grid-column: 2 / span 2; }
+
+.palresults { max-height: 360px; overflow: auto; margin-top: 8px; }
+.palrow { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 7px 8px; border-radius: 4px; }
+.palrow.on { background: var(--hover); }
+
+.tabbtn { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 240px; }
+.termbar .iconbtn { margin-left: 6px; }
+.termrun { margin-bottom: 8px; }
+.termout { margin: 2px 0 0 14px; white-space: pre-wrap; color: var(--muted); }
+.termout.failed { color: var(--red); }
+
+.inspectorinner { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.inspectsection { overflow: auto; padding: 8px 10px; min-height: 0; }
+.tree-item.chosen { background: var(--hover); }
+.tree-item.muted { color: var(--muted); }
+.tree-item { display: flex; align-items: center; gap: 6px; width: 100%; text-align: left; padding: 4px 6px; border-radius: 4px; font-size: 12px; }
+.tablewrap tr.chosen { background: var(--hover); }
+.task-title { text-align: left; }
+.metricstrip div strong.blocked, .metric strong.blocked { color: var(--red); }
+
+.md p { margin: 0 0 8px; }
+.md h2, .md h3, .md h4, .md h5, .md h6 { margin: 8px 0 4px; font-size: 13px; }
+.md blockquote { margin: 4px 0; padding-left: 8px; border-left: 2px solid var(--line); color: var(--muted); }
+.mdlist { margin: 4px 0 8px 18px; padding: 0; }
+.mdcode { white-space: pre-wrap; overflow: auto; }
+
+.pickrow input { margin: 0; }
+.bashrow .btn.small { padding: 1px 6px; }
+.kv span.ellipsis { max-width: 65%; }
+.settingsrow label { min-width: 120px; }
+.git-diff .add { color: var(--green); }
+.git-diff .del { color: var(--red); }
+.gitfile { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 4px 6px; border-radius: 4px; }
+.gitfile .mark { min-width: 22px; color: var(--muted); font-family: ui-monospace, Consolas, monospace; }
+.git-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; align-items: start; }
+.eventrow.failed span { color: var(--red); }
+.lesson-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.kanban { display: grid; grid-template-columns: repeat(5, minmax(150px, 1fr)); gap: 10px; }
+.kanban-col { min-width: 0; }
+.kanban-task { display: block; width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 6px; padding: 8px; margin-top: 8px; background: var(--panel); }
+.pill.muted { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Chat question card (AskUserQuestion through the permission bridge) */
+.qcard { margin: 8px 16px; padding: 12px 14px; border: 1px solid var(--line, #3a3f4b); border-radius: 10px; background: var(--panel2, rgba(127,127,127,.08)); display: grid; gap: 10px; }
+.qhead { text-transform: uppercase; letter-spacing: .04em; }
+.qblock { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; }
+.qblock legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
+.qopt { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; padding: 4px 6px; border-radius: 6px; }
+.qopt:hover { background: rgba(127,127,127,.12); }
+.qother { width: 100%; box-sizing: border-box; padding: 6px 8px; border-radius: 6px; }
+.qactions { display: flex; justify-content: flex-end; }

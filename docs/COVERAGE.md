@@ -1,6 +1,6 @@
 # Requirement coverage (original vision)
 
-Paths are under `src/forgeloop/` unless they start with `docs/` or the repo root. `fl` = `fl.py`.
+Paths are under `src/axonloop/` unless they start with `docs/` or the repo root. `fl` = `fl.py`.
 
 | Requirement | Status | Where |
 |---|---|---|
@@ -10,7 +10,7 @@ Paths are under `src/forgeloop/` unless they start with `docs/` or the repo root
 | Fully autonomous mode | done | `fl autonomy`, `fl runner`; `docs/protocols/autonomy.md` |
 | Plan entire project as a JSON DAG, edited by scripts only | done | `core/task_manager.py`; `fl project import/validate`; `docs/protocols/plan.md` |
 | Tasks, blockers, dependencies, dependents | done | `fl project block/attach-dep/unblock`; `fl answer task ID` |
-| GUI dashboard on a free port, one root launcher | done | `dashboard/`; root `forgeloop.cmd` -> `fl dashboard` |
+| GUI dashboard on a free port, one root launcher | done | `dashboard/`; root `axonloop.cmd` -> `fl dashboard` |
 | Settings editable in the UI in realtime | done | `dashboard/server.py` (settings-update), `dashboard/frontend/js/pages/settings-form.js` |
 | Task prioritization | done | `fl project priority`; dashboard |
 | Real agents shown in the UI | done | hooks -> `fl answer agents/sessions`; dashboard Agents page |
@@ -39,7 +39,7 @@ Paths are under `src/forgeloop/` unless they start with `docs/` or the repo root
 | Ponytail: needed? simpler? CPU/memory cost? web research | done | `catalog/skills/project-ponytail`; `docs/protocols/design.md`; onboarding + project-run hooks |
 | Architecture, file structure, best practices, ADRs | done | `catalog/skills/project-architect`; `architect` agent (Opus) |
 | Proper user docs in root `docs/` | done | `catalog/skills/project-docs` |
-| Everything inside `.forgeloop/`, one root file | done | `scripts/install.py`; `launcher/` |
+| Everything inside `.axonloop/`, one root file | done | `scripts/install.py`; `launcher/` |
 | Name, logo, README, CONTRIBUTING, README workflow | done | `README.md`, `CONTRIBUTING.md`, `dashboard/assets/logo.svg`, `project-docs` |
 | Current-state analyzers | done | `fl answer health`, `core/insights.py`, `fl doctor` |
 | Skill scout: web search, roundtable pick, pinned install, custom fallback, re-scout | done | `catalog/skills/project-skill-scout`; `docs/protocols/skills.md`; onboarding + maintenance |
