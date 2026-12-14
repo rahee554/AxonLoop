@@ -520,6 +520,10 @@ class Handler(BaseHTTPRequestHandler):
             from axonloop.core import perms
 
             return perms.show(ROOT)
+        if path == '/api/envcmds':
+            from axonloop.dashboard import envview
+
+            return envview.show(ROOT)
         if path == '/api/ecosystem':
             from axonloop.core import ecolib
 
@@ -588,6 +592,15 @@ class Handler(BaseHTTPRequestHandler):
                 return json.loads(r.stdout)
             except ValueError:
                 return {'ok': True, 'output': r.stdout.strip()[-1500:]}
+        if self.path == '/api/envcmds':
+            # Owner runs one environment action from the page; names and statuses come back, never a .env value.
+            from axonloop.dashboard import envview
+
+            require(isinstance(x, dict) and x.get('action') in envview.ACTIONS, 'Unknown environment action')
+            res = envview.act(ROOT, x['action'], x.get('ids'))
+            with transaction() as s:
+                event(s, 'environment-' + x['action'])
+            return res
         if self.path == '/api/mode':
             # Owner switches the mode in the UI: environment.json and .claude/settings.json are rewritten together (configure --apply), then read back.
             require(
@@ -720,7 +733,7 @@ class Handler(BaseHTTPRequestHandler):
 
     # GET routes. The first family is answered by api_get070, the second by api_get; anything else is a static file.
     GET_070 = frozenset(
-        ('/api/runner', '/api/runner/log', '/api/runner/chat', '/api/mcp/status', '/api/update', '/api/settings', '/api/perms', '/api/ecosystem')
+        ('/api/runner', '/api/runner/log', '/api/runner/chat', '/api/mcp/status', '/api/update', '/api/settings', '/api/perms', '/api/ecosystem', '/api/envcmds')
     )
     GET_BASE = frozenset(('/api/status', '/api/startable', '/api/tests/runs', '/api/tests/command', '/api/logs'))
     GET_BASE_PREFIXES = ('/api/tests/runs/', '/api/logs/')

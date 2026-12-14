@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.25
+
+- **An Environment page in the dashboard** (sidebar, between Ecosystem and Permissions). One screen for what 0.7.24 added to the terminal: each `.env` file (present, key count, git-ignored, missing / empty / placeholder key names, keys that need an owner value, stale Laravel config cache), the project's commands with what each still needs, the "still needed" list marked auto-fixable or owner, the speed-ups with their risk, and the blocker playbook. Names and statuses only: no `.env` value is ever sent to the page.
+- **Three owner actions**, each behind the dashboard token: *Complete .env files* (adds missing keys from `.env.example`, generates `APP_KEY`, never changes a value), *Fix what can be fixed* (installs dependencies, clears a stale cache) and *Apply the safe ones* for speed-ups. A speed-up that benchmarks or changes behaviour has its own button and asks first.
+- **New routes** `GET` and `POST /api/envcmds`, served by `dashboard/envview.py`. The report is read-only: it runs no command.
+- Tests: `tests/test_dashboard_env.py` (no value in any response, existing values kept, a UTF-16 `.env` is reported instead of raising, bad actions refused, token required).
+
 ## 0.7.24
 
 Autonomous file, env and command work: agents are denied `.env`, and they stall on the same few failures. These tools handle both.

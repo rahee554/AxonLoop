@@ -26,6 +26,7 @@ import runnerPage from './pages/runner.js';
 import settingsPage from './pages/settings.js';
 import actionsPage from './pages/actions.js';
 import permissionsPage from './pages/permissions.js';
+import environmentPage from './pages/environment.js';
 import ecosystemPage from './pages/ecosystem.js';
 import { initHeaderbar } from './components/headerbar.js';
 
@@ -48,6 +49,7 @@ const PAGES = [
   { id: 'status', label: 'Status', render: status },
   { id: 'workspace', label: 'Workspace', render: workspace },
   { id: 'ecosystem', label: 'Ecosystem', render: ecosystemPage, icon: 'info' },
+  { id: 'environment', label: 'Environment', render: environmentPage, icon: 'info' },
   { id: 'permissions', label: 'Permissions', render: permissionsPage, icon: 'bolt' },
   { id: 'settings', label: 'Settings', render: settingsPage },
 ];
