@@ -3,7 +3,7 @@
 <p align="center">
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT"></a>
 <a href="https://github.com/rahee554/AxonLoop/actions/workflows/verify.yml"><img src="https://github.com/rahee554/AxonLoop/actions/workflows/verify.yml/badge.svg" alt="CI status"></a>
-<img src="https://img.shields.io/badge/version-0.7.25-blue" alt="Version 0.7.25">
+<img src="https://img.shields.io/badge/version-0.8.0-blue" alt="Version 0.8.0">
 <img src="https://img.shields.io/badge/python-3.10%2B-blue?logo=python&logoColor=white" alt="Python 3.10+">
 <img src="https://img.shields.io/badge/dependencies-none-brightgreen" alt="No third-party dependencies">
 <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey" alt="Windows, Linux, macOS">

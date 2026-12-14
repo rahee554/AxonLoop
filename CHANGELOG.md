@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0
+
+The first minor release since 0.7.22. It rolls up 0.7.23 to 0.7.25, which are listed below.
+
+- **Phase 0 of the roadmap and the package restructure** (0.7.23): light-by-default process, review by risk, a regular `axonloop.*` package layout, faster hooks and automatic engine updates.
+- **Autonomous env, file and command tools** (0.7.24): `envfile`, `commands`, `manifest`, a stronger `fileops`, the blocker playbook, blockers that clear themselves, and a review cap that asks instead of waiting.
+- **The Environment page in the dashboard** (0.7.25).
+
 ## 0.7.25
 
 - **An Environment page in the dashboard** (sidebar, between Ecosystem and Permissions). One screen for what 0.7.24 added to the terminal: each `.env` file (present, key count, git-ignored, missing / empty / placeholder key names, keys that need an owner value, stale Laravel config cache), the project's commands with what each still needs, the "still needed" list marked auto-fixable or owner, the speed-ups with their risk, and the blocker playbook. Names and statuses only: no `.env` value is ever sent to the page.
