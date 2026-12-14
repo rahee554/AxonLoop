@@ -9,7 +9,7 @@
       "Bash(git status *)",
       "Bash(git diff *)",
       "Bash(git log *)",
-      "Bash(python .axonloop/fl.py project *)"
+      "Bash(python .axonloop/axonloop.py project *)"
     ],
     "ask": [
       "Bash(git push *)",
@@ -35,7 +35,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.axonloop/fl.py\" hook lifecycle",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.axonloop/axonloop.py\" hook lifecycle",
             "timeout": 10
           }
         ]
@@ -46,7 +46,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.axonloop/fl.py\" hook lifecycle",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.axonloop/axonloop.py\" hook lifecycle",
             "timeout": 10
           }
         ]
@@ -57,7 +57,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.axonloop/fl.py\" hook lifecycle",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.axonloop/axonloop.py\" hook lifecycle",
             "timeout": 10
           }
         ]
@@ -68,7 +68,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.axonloop/fl.py\" hook lifecycle",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.axonloop/axonloop.py\" hook lifecycle",
             "timeout": 10
           }
         ]
@@ -79,7 +79,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.axonloop/fl.py\" hook lifecycle",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.axonloop/axonloop.py\" hook lifecycle",
             "timeout": 10
           }
         ]
@@ -90,7 +90,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.axonloop/fl.py\" hook lifecycle",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.axonloop/axonloop.py\" hook lifecycle",
             "timeout": 10
           }
         ]
@@ -101,7 +101,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.axonloop/fl.py\" hook lifecycle",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.axonloop/axonloop.py\" hook lifecycle",
             "timeout": 10
           }
         ]
@@ -112,7 +112,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.axonloop/fl.py\" hook lifecycle",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.axonloop/axonloop.py\" hook lifecycle",
             "timeout": 10
           }
         ]
@@ -123,7 +123,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.axonloop/fl.py\" hook lifecycle",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.axonloop/axonloop.py\" hook lifecycle",
             "timeout": 10
           }
         ]
@@ -134,7 +134,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.axonloop/fl.py\" hook lifecycle",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.axonloop/axonloop.py\" hook lifecycle",
             "timeout": 10
           }
         ]
@@ -142,10 +142,11 @@
     ],
     "PreToolUse": [
       {
+        "matcher": "Agent|Task",
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.axonloop/fl.py\" hook lifecycle",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.axonloop/axonloop.py\" hook lifecycle",
             "timeout": 10
           }
         ]
@@ -155,7 +156,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.axonloop/fl.py\" hook bash-guard",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.axonloop/axonloop.py\" hook bash-guard",
             "timeout": 5
           }
         ]

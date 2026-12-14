@@ -15,7 +15,7 @@ Inputs
 
 Rules
 - Apply only a change that a changelog bullet says projects must make (a renamed command, a moved path, a new setting, a changed agent or protocol). No bullet, no change. Do not tidy, reformat or improve anything else.
-- Never touch the plan (`plan.json`), `.axonloop/runtime/` (except the report), logs, archives or source code. Change the plan only through `python .axonloop/fl.py project`.
+- Never touch the plan (`plan.json`), `.axonloop/runtime/` (except the report), logs, archives or source code. Change the plan only through `python .axonloop/axonloop.py project`.
 - Never overwrite a file the user edited without reading its staged version first (`.axonloop/runtime/update/<same path>`). Merge the needed lines into the user's file and keep their wording. If the staged file differs only by something no bullet requires, leave the user's file alone.
 - For settings JSON keep unrelated keys and the file's valid JSON; re-read it after the edit.
 - Keep each edit small and reversible.

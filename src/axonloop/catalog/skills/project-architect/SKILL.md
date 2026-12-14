@@ -5,7 +5,7 @@ description: "Analyse the code or goal, research current best practices, and wri
 Run this with the `architect` agent (Opus). Rules: `.axonloop/docs/protocols/design.md`. Templates: `.claude/skills/project-docs/templates/`.
 
 1. **Evidence.**
-   - Read `fl.py project scan`, `fl.py answer tree --limit 40`, the manifests, lockfiles, entry points and CI.
+   - Read `axonloop.py project scan`, `axonloop.py answer tree --limit 40`, the manifests, lockfiles, entry points and CI.
    - For a new project, read `docs/REQUIREMENTS.md` and the profile.
    - Note the exact language, framework and tool versions.
 2. **Research.** For each core technology, search the web for the official docs, release notes and security advisories of the *locked* version. Prefer primary sources. Keep one line, a URL and a date per finding, at most 10 sources.
@@ -23,6 +23,6 @@ Run this with the `architect` agent (Opus). Rules: `.axonloop/docs/protocols/des
 4. **Cross-link.** The README links every doc. Each doc links its neighbours instead of repeating them. Each doc stays under about 150 lines; split by topic (for example `docs/logic/billing.md`) instead of growing one file.
 5. **Gaps to plan.** Diff the current code against the docs. Each gap becomes a task (why, acceptance, files, model, risk) in a JSON array.
    - Include a docs task per feature: "update GUIDE/LOGIC/API for X".
-   - Run `/project-ponytail` on the array, then `fl.py project import gaps.json` and `fl.py project validate`.
-   - Record each ADR with `fl.py project decision "ADR-NNN: ..."`.
+   - Run `/project-ponytail` on the array, then `axonloop.py project import gaps.json` and `axonloop.py project validate`.
+   - Record each ADR with `axonloop.py project decision "ADR-NNN: ..."`.
 6. Re-run after large changes and update only the affected sections.

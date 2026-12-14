@@ -34,7 +34,7 @@ def _deny(message):
 
 
 def _emit(tid, packet):
-    import workspace  # lazy: workspace imports this module at load time
+    from axonloop.dashboard import workspace  # lazy: workspace imports this module at load time
     workspace._chat_event(tid, packet)
 
 

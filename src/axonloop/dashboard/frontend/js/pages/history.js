@@ -48,7 +48,7 @@ function commits(s, ctx) {
   return card('Commits', list.length ? h('ul', { class: 'plain-list divided' }, list.slice(0, 30).map((c) => h('li', { class: 'stack-xs' },
     h('div', { class: 'row gap-s wrap' }, h('code', { class: 'sha' }, (c.sha || '').slice(0, 8)), h('strong', {}, c.message), h('span', { class: 'spacer' }), h('span', { class: 'muted small', title: isoTitle(c.at) }, ago(c.at))),
     h('div', { class: 'row gap-xs wrap small' }, (c.tasks || []).map((id) => taskRef(id, ctx)), h('span', { class: 'muted' }, plural((c.paths || []).length, 'file'))))))
-    : empty('No verified commits yet', 'Commits made through fl.py quality commit appear here.', 'commit'));
+    : empty('No verified commits yet', 'Commits made through axonloop.py quality commit appear here.', 'commit'));
 }
 
 function backups(s, ctx) {
@@ -63,7 +63,7 @@ function decisions(s) {
   const list = s.decisions || [];
   return card('Decisions', list.length ? h('ol', { class: 'timeline-list' }, list.map((x) => h('li', {},
     h('span', { class: 'muted small', title: isoTitle(x.at) }, dateTime(x.at)), h('p', {}, x.text))))
-    : empty('No decisions recorded', 'Record one with fl.py project decision "text".', 'info'), { cls: 'span-2' });
+    : empty('No decisions recorded', 'Record one with axonloop.py project decision "text".', 'info'), { cls: 'span-2' });
 }
 
 export default function historyPage(ctx) {

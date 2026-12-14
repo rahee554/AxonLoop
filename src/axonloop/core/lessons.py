@@ -1,6 +1,6 @@
 """Lessons learned: short, deduplicated entries with a category, confidence and expiry.
 
-Used by `fl.py learn`, the MCP tools, the dashboard and the cheap auto-capture hooks (failed tests, resolved blockers,
+Used by `axonloop.py learn`, the MCP tools, the dashboard and the cheap auto-capture hooks (failed tests, resolved blockers,
 owner answers and decisions). Stored in .axonloop/project/lessons.json; the per-category summary is cached in
 .axonloop/project/lessons-summary.json. Writes are atomic and lock-free so capture can run inside a plan transaction.
 """

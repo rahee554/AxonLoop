@@ -97,7 +97,7 @@ def _recent_root():
     """The most recently used registered project (to start a hub for when an old hub did not record its own)."""
     try:
         data = json.loads((home() / 'projects.json').read_text(encoding='utf-8'))
-        roots = sorted(((e.get('seen', 0), r) for r, e in data.items() if Path(r, '.axonloop/fl.py').is_file()), reverse=True)
+        roots = sorted(((e.get('seen', 0), r) for r, e in data.items() if Path(r, '.axonloop/axonloop.py').is_file() or Path(r, '.axonloop/fl.py').is_file()), reverse=True)
         return roots[0][1] if roots else None
     except (OSError, ValueError, AttributeError):
         return None
@@ -123,9 +123,13 @@ def start_hub(root, port=8765, host='127.0.0.1', engine=None):
     flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0) | getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0) | getattr(subprocess, 'DETACHED_PROCESS', 0)
     env = {**os.environ, 'AXONLOOP_PROJECT': str(root)}
     env.pop('PYTHONPATH', None)  # the new hub must load the installed engine, not a source checkout
-    subprocess.Popen(argv, cwd=str(root), env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                     creationflags=flags, start_new_session=os.name != 'nt')
+    # the hub is meant to outlive us; keeping the handle stops Python warning "subprocess is still running" when it is collected
+    _SPAWNED.append(subprocess.Popen(argv, cwd=str(root), env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                     creationflags=flags, start_new_session=os.name != 'nt'))
     return _wait(lambda: (identity(port) or {}).get('hub') is True, 15)
+
+
+_SPAWNED = []
 
 
 def _isolated():
@@ -135,12 +139,14 @@ def _isolated():
 
 def restart_hub(force=False):
     """Restart a running hub that is older than the newest installed engine. Returns what happened."""
-    if _isolated() or os.environ.get('AXONLOOP_NO_HUB_RESTART'):
-        # a test home must never take over the owner's real hub on 8765
-        return {'hub': 'skipped (test home or AXONLOOP_NO_HUB_RESTART)'}
+    if os.environ.get('AXONLOOP_NO_HUB_RESTART'):
+        return {'hub': 'skipped (AXONLOOP_NO_HUB_RESTART)'}
     v, engine = current_engine()
     info = hub_info()
     port = int(info.get('port') or 8765); host = info.get('host') or '127.0.0.1'
+    if _isolated() and port == 8765:
+        # a test home must never take over the owner's real hub on 8765 (a test hub on its own port is fine)
+        return {'hub': 'skipped (test home, default hub port)'}
     ident = identity(port)
     if not ident or ident.get('hub') is not True:
         return {'hub': 'not running', 'port': port}

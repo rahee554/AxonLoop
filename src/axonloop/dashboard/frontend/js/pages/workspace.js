@@ -98,11 +98,11 @@ function projects(ctx) {
 function integrations(s) {
   const list = s.roster?.integrations || [];
   const cmds = [
-    'python .axonloop/fl.py agents session-start --runtime codex --session S1',
-    'python .axonloop/fl.py agents start --runtime codex --session S1 --agent A1 --type backend-engineer',
-    'python .axonloop/fl.py agents beat --runtime codex --session S1 --agent A1 --tool edit',
-    'python .axonloop/fl.py agents stop --runtime codex --session S1 --agent A1',
-    'python .axonloop/fl.py agents session-end --runtime codex --session S1',
+    'python .axonloop/axonloop.py agents session-start --runtime codex --session S1',
+    'python .axonloop/axonloop.py agents start --runtime codex --session S1 --agent A1 --type backend-engineer',
+    'python .axonloop/axonloop.py agents beat --runtime codex --session S1 --agent A1 --tool edit',
+    'python .axonloop/axonloop.py agents stop --runtime codex --session S1 --agent A1',
+    'python .axonloop/axonloop.py agents session-end --runtime codex --session S1',
   ].join('\n');
   return card('AI runtimes', h('div', { class: 'stack' },
     h('ul', { class: 'plain-list divided' }, list.map((x) => h('li', { class: 'integration' },

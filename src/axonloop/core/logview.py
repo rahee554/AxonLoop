@@ -1,6 +1,5 @@
 """Read-only views of the project's logs for the dashboard: runner, maintenance and hooks, with tail and filter."""
-import json, re
-from pathlib import Path
+import re
 from axonloop.paths import P
 
 RUNNER = P / 'runtime/runner'
@@ -28,7 +27,7 @@ def sources():
 
 def _short(line):
     try:
-        from runner import _short as short
+        from axonloop.scripts.runner import _short as short
         return short(line)
     except Exception:
         return line[:300]

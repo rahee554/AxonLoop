@@ -7,7 +7,6 @@
 Start a new Claude Code session afterwards: a running session keeps the permissions it started with.
 """
 import json, subprocess, sys
-from pathlib import Path
 from axonloop.paths import ROOT, cli_argv, cli_env
 
 

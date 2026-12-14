@@ -1,6 +1,5 @@
 """Durable, metadata-only Claude lifecycle registry; no prompt or credential storage."""
-import os, re, json, sqlite3, datetime, time
-from pathlib import Path
+import os, re, sqlite3, time
 from axonloop.paths import P as BASE
 DB=BASE/'runtime/state.db'
 SCHEMA='''CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY, status TEXT NOT NULL, started REAL, updated REAL);
@@ -8,14 +7,22 @@ CREATE TABLE IF NOT EXISTS agents(session_id TEXT, id TEXT, type TEXT, status TE
 CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY AUTOINCREMENT, at REAL, session_id TEXT, agent_id TEXT, kind TEXT, tool TEXT);
 CREATE INDEX IF NOT EXISTS events_time ON events(at);
 CREATE TABLE IF NOT EXISTS spawns(seq INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT, parent TEXT, at REAL, used INTEGER DEFAULT 0);'''
+SCHEMA_VERSION=1  # bump when SCHEMA or the added columns change; connect() only migrates a database older than this
 def connect():
-    DB.parent.mkdir(parents=True,exist_ok=True)
-    c=sqlite3.connect(DB,timeout=10);c.row_factory=sqlite3.Row;c.execute('PRAGMA busy_timeout=10000');c.execute('PRAGMA journal_mode=WAL');c.executescript(SCHEMA)
-    for table,col in (('agents','parent'),('agents','label'),('spawns','label'),('spawns','stype'),('sessions','kind')):
-        if col not in [r[1] for r in c.execute(f'PRAGMA table_info({table})')]:c.execute(f'ALTER TABLE {table} ADD COLUMN {col} TEXT')
+    """Open the telemetry database. This runs on every hook call, so the schema work happens once (PRAGMA user_version)."""
+    if not DB.parent.is_dir():DB.parent.mkdir(parents=True,exist_ok=True)
+    c=sqlite3.connect(DB,timeout=10);c.row_factory=sqlite3.Row;c.execute('PRAGMA busy_timeout=10000')
+    # Telemetry is disposable activity metadata: no fsync at all. Measured on a Windows project drive, one hook commit cost 20-160 ms with
+    # synchronous=NORMAL (checkpoint fsync when the process exits) and about 2 ms with OFF. The plan database keeps its own, durable settings.
+    c.execute('PRAGMA synchronous=OFF')
+    if c.execute('PRAGMA user_version').fetchone()[0]<SCHEMA_VERSION:
+        c.execute('PRAGMA journal_mode=WAL');c.executescript(SCHEMA)  # WAL is stored in the file: set once
+        for table,col in (('agents','parent'),('agents','label'),('spawns','label'),('spawns','stype'),('sessions','kind')):
+            if col not in [r[1] for r in c.execute(f'PRAGMA table_info({table})')]:c.execute(f'ALTER TABLE {table} ADD COLUMN {col} TEXT')
+        c.execute(f'PRAGMA user_version={SCHEMA_VERSION}')
     return c
 
-def record(payload):
+def record(payload,prune=True):
     sid=str(payload.get('session_id') or '')[:128]; aid=str(payload.get('agent_id') or '')[:128]; kind=str(payload.get('hook_event_name') or '')[:64]; typ=str(payload.get('agent_type') or '')[:128]; tool=str(payload.get('tool_name') or '')[:80]; t=time.time()
     if not sid:return
     with connect() as c:
@@ -39,7 +46,7 @@ def record(payload):
             c.execute('INSERT INTO agents(session_id,id,type,status,started,updated,tool) VALUES(?,?,?,?,?,?,?) ON CONFLICT(session_id,id) DO UPDATE SET status=excluded.status,updated=excluded.updated,type=COALESCE(NULLIF(agents.type,char()),excluded.type)',(sid,aid,typ,'stopped',t,t,''))
         elif aid:
             c.execute('UPDATE agents SET updated=?,tool=? WHERE session_id=? AND id=?',(t,tool,sid,aid))
-        c.execute('DELETE FROM events WHERE at<?',(t-30*86400,));c.execute('DELETE FROM spawns WHERE at<?',(t-86400,))
+        if prune:c.execute('DELETE FROM events WHERE at<?',(t-30*86400,));c.execute('DELETE FROM spawns WHERE at<?',(t-86400,))  # not on the hot per-tool events
 
 def stamp():
     """Cheap change marker for live telemetry (the SQLite files change on every read, so their mtimes are useless)."""
@@ -51,8 +58,10 @@ def stamp():
 
 GENERIC=re.compile(r'^(work|working|run|do|implement|execute)?\s*(on\s+)?(a\s+)?(axonloop\s+)?(task|agent|worker|subtask)?\s*[:|-]?\s*$',re.I)
 def plan_titles():
-    try:return {k:str(v.get('title') or '') for k,v in json.loads((BASE/'project/plan.json').read_text(encoding='utf-8')).get('tasks',{}).items()}
-    except (OSError,ValueError,AttributeError):return {}
+    try:
+        from axonloop.core import planstore
+        return planstore.task_titles(BASE/'project')
+    except (OSError,ValueError,AttributeError,sqlite3.Error):return {}
 WORK_RE=re.compile(r'work axonloop task',re.I)
 _ID_RE={}
 def _id_re(k):

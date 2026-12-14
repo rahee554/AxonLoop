@@ -13,9 +13,10 @@
     "reserve_for_blockers": 1
   },
   "review_quorum": {
+    "low": 0,
     "normal": 1,
-    "high": 5,
-    "critical": 8
+    "high": 2,
+    "critical": 3
   },
   "roundtable": {
     "minimum": 5,
@@ -47,6 +48,7 @@
   },
   "testing": {
     "require_registered_test": true,
+    "test_risks": ["normal", "high", "critical"],
     "timeout_seconds": 300,
     "command": null,
     "browser_backend": "playwright-cli",
@@ -90,12 +92,13 @@
     "max_instruction_kb": 12
   },
   "decisions": {
-    "mode": "manual",
+    "mode": "supervisor",
     "auto_after_minutes": 0,
-    "supervisor_timeout_minutes": 30
+    "supervisor_timeout_minutes": 10,
+    "max_open_questions": 3
   },
   "blockers": {
-    "auto_unblock": false,
-    "auto_continue": false
+    "auto_unblock": true,
+    "auto_continue": true
   }
 }

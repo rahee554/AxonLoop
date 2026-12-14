@@ -9,7 +9,7 @@ import { runStrip } from './action-center.js';
 
 const SEGMENTS = ['done', 'review', 'running', 'blocked', 'ready', 'waiting'];
 const UPDATE_DISMISS_KEY = 'axonloop-update-dismissed';
-const UPDATE_CMD = 'python .axonloop/fl.py update apply';
+const UPDATE_CMD = 'python .axonloop/axonloop.py update apply';
 
 function dismissedVersion() {
   try { return localStorage.getItem(UPDATE_DISMISS_KEY); } catch { return null; }
@@ -64,7 +64,7 @@ function gettingStarted() {
       h('p', { class: 'muted small' }, 'In Claude Code you can also type the slash command:'), code('/project-onboard', { label: 'Copy slash command' }))),
     step(3, 'Watch the plan come alive here', h('p', { class: 'muted' },
       'This page updates live as agents claim, test, review and complete tasks. Check state any time with:')),
-    h('li', { class: 'step step-code' }, code('python .axonloop/fl.py project status', { label: 'Copy status command' }))),
+    h('li', { class: 'step step-code' }, code('python .axonloop/axonloop.py project status', { label: 'Copy status command' }))),
   { cls: 'span-2 getting-started', sub: 'This project has not been onboarded yet.' });
 }
 

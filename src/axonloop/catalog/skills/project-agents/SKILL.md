@@ -24,5 +24,5 @@ description: "Design the project's agent team: prune copied agents, tailor the k
    - Reviewers get `tools: Read, Glob, Grep` only. They never get Write or Edit.
 5. **Check.** No two agents share a description. Every planned task's `model` has an agent that fits it.
 6. **Record.**
-   - Run `python .axonloop/fl.py project-setup record agents "wrote ...; adjusted ...; removed ..."`.
-   - Add a lesson for any reusable pattern: `fl.py learn add "..." --category structure`.
+   - Run `python .axonloop/axonloop.py project-setup record agents "wrote ...; adjusted ...; removed ..."`.
+   - Add a lesson for any reusable pattern: `axonloop.py learn add "..." --category structure`.

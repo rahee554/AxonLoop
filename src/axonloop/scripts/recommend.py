@@ -8,13 +8,11 @@ Autonomous projects run this every runner cycle. Audit a project from scratch wi
 recommender agent.
 """
 import json, sys
-from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'core'))
-from project import read
+from axonloop.core.task_manager import read
 
 
 def main():
-    import recommender, runner
+    from axonloop.core import recommender; from axonloop.scripts import runner
     s = read()
     recs = recommender.recommend(s, runner_alive=runner.alive(runner._read().get('supervisor_pid')))
     out = {'recommendations': recs, 'count': len(recs)}

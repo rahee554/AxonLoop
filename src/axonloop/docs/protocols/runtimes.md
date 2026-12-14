@@ -19,11 +19,11 @@ Read when you are not Claude Code, or when you map roles to models.
 Claude Code reports through hooks. Other runtimes run:
 
 ```sh
-python .axonloop/fl.py agents session-start --runtime codex --session <id>
-python .axonloop/fl.py agents start --runtime codex --session <id> --agent <agent-id> --type <role>
-python .axonloop/fl.py agents beat  --runtime codex --session <id> --agent <agent-id> --tool <tool>
-python .axonloop/fl.py agents stop  --runtime codex --session <id> --agent <agent-id>
-python .axonloop/fl.py agents session-end --runtime codex --session <id>
+python .axonloop/axonloop.py agents session-start --runtime codex --session <id>
+python .axonloop/axonloop.py agents start --runtime codex --session <id> --agent <agent-id> --type <role>
+python .axonloop/axonloop.py agents beat  --runtime codex --session <id> --agent <agent-id> --tool <tool>
+python .axonloop/axonloop.py agents stop  --runtime codex --session <id> --agent <agent-id>
+python .axonloop/axonloop.py agents session-end --runtime codex --session <id>
 ```
 
 - Use one stable session ID per conversation.

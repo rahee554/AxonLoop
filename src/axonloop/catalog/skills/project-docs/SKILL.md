@@ -26,8 +26,8 @@ User docs live in `docs/` and in the root README. Agent docs stay in `.axonloop/
 
 ## When
 1. **During setup (project-architect):** ARCHITECTURE, FILESTRUCTURE and LOGIC are written, and GUIDE and README get a first draft with `(planned)` features.
-2. **After every feature task:** update the GUIDE section for that feature, LOGIC for changed flows, FILESTRUCTURE for new folders, API for changed interfaces, and the CHANGELOG. Do this in the same task, or as its follow-up task (`fl.py project followup ID "docs for X"`).
+2. **After every feature task:** update the GUIDE section for that feature, LOGIC for changed flows, FILESTRUCTURE for new folders, API for changed interfaces, and the CHANGELOG. Do this in the same task, or as its follow-up task (`axonloop.py project followup ID "docs for X"`).
 3. **Before a release:** read every doc against the code and fix drift. The docs-engineer or `critic-maintainability` reviews docs tasks like any other task.
 
 ## Verify
-Before writing, read the changed interfaces, the real CLI `--help` output, route definitions, config files and `fl.py answer testing`. Run the documented commands in a safe temp environment. After writing, check that every relative link resolves and every code block matches a real command.
+Before writing, read the changed interfaces, the real CLI `--help` output, route definitions, config files and `axonloop.py answer testing`. Run the documented commands in a safe temp environment. After writing, check that every relative link resolves and every code block matches a real command.

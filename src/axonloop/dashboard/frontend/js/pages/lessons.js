@@ -59,6 +59,6 @@ export default function lessons(ctx) {
       h('div', { class: 'row gap-xs wrap', role: 'group', 'aria-label': 'Filter by category' }, chip('all', 'All', L.items.length), Object.entries(cats).map(([id, c]) => chip(id, id, c.count))),
       addForm(ctx, cats),
       items.length ? h('ul', { class: 'plain-list divided lessons' }, items.map((l) => row(l, ctx)))
-        : empty('No lessons here', 'Lessons arrive from agents (fl.py learn add), failed tests, resolved blockers and owner decisions.', 'lessons')),
+        : empty('No lessons here', 'Lessons arrive from agents (axonloop.py learn add), failed tests, resolved blockers and owner decisions.', 'lessons')),
     { sub: `${items.length} shown. Confirm raises confidence, refute lowers it; expired or weak lessons are pruned during maintenance.` }));
 }

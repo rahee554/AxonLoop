@@ -1,30 +1,30 @@
 # AxonLoop MCP server
 
-`fl.py mcp` is a stdio MCP server (server name `axonloop`) with 32 tools. Writes go through the same validated commands as `fl.py`; agents never edit `plan.json`. Without MCP, agents fall back to `fl.py` ([commands.md](../src/axonloop/docs/protocols/commands.md)).
+`axonloop.py mcp` is a stdio MCP server (server name `axonloop`) with 32 tools. Writes go through the same validated commands as `axonloop.py`; agents never edit `plan.json`. Without MCP, agents fall back to `axonloop.py` ([commands.md](../src/axonloop/docs/protocols/commands.md)).
 
 ## Registration
 
 | Client | How | Result |
 |---|---|---|
-| Claude Code, automatic | `axonloop install DIR --apply`, `fl.py update apply`, `fl.py doctor`-fix (`doctor_fix apply=true`) | `.mcp.json` gets `mcpServers.axonloop` = `python .axonloop/fl.py mcp`; other servers are kept; an unreadable `.mcp.json` is left alone |
-| Claude Code, manual | `claude mcp add axonloop -- python .axonloop/fl.py mcp` (run in the project) | same server, local to Claude's config |
-| Claude Code, approval | `fl.py configure --apply` approves the server in `.claude/settings.json` | no prompt on first use |
-| Codex | add to `~/.codex/config.toml`: `[mcp_servers.axonloop]`, `command = "python"`, `args = [".axonloop/fl.py", "mcp"]` (start Codex in the project root) | same tools; Codex does not read `.mcp.json` (not tested here) |
+| Claude Code, automatic | `axonloop install DIR --apply`, `axonloop.py update apply`, `axonloop.py doctor`-fix (`doctor_fix apply=true`) | `.mcp.json` gets `mcpServers.axonloop` = `python .axonloop/axonloop.py mcp`; other servers are kept; an unreadable `.mcp.json` is left alone |
+| Claude Code, manual | `claude mcp add axonloop -- python .axonloop/axonloop.py mcp` (run in the project) | same server, local to Claude's config |
+| Claude Code, approval | `axonloop.py configure --apply` approves the server in `.claude/settings.json` | no prompt on first use |
+| Codex | add to `~/.codex/config.toml`: `[mcp_servers.axonloop]`, `command = "python"`, `args = [".axonloop/axonloop.py", "mcp"]` (start Codex in the project root) | same tools; Codex does not read `.mcp.json` (not tested here) |
 | This repo (engine source) | root `.mcp.json` runs `python src/axonloop/__main__.py mcp` | works from source, with no global engine |
 
 Installed `.mcp.json` entry:
 ```json
-{"mcpServers": {"axonloop": {"command": "python", "args": [".axonloop/fl.py", "mcp"]}}}
+{"mcpServers": {"axonloop": {"command": "python", "args": [".axonloop/axonloop.py", "mcp"]}}}
 ```
 
 ## Verify
 
 | Check | Command or page | Expect |
 |---|---|---|
-| doctor | `python .axonloop/fl.py doctor` | no `mcp` warning; otherwise it prints `fl.py update apply` as the fix |
+| doctor | `python .axonloop/axonloop.py doctor` | no `mcp` warning; otherwise it prints `axonloop.py update apply` as the fix |
 | dashboard | **Status** page, MCP card | `.mcp.json` registered, "Answers initialize: Yes" |
 | Claude | `claude mcp list` | `axonloop` connected |
-| raw call | `echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}' \| python .axonloop/fl.py mcp` | one JSON line with `"serverInfo":{"name":"axonloop","version":"<engine>"}` |
+| raw call | `echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}' \| python .axonloop/axonloop.py mcp` | one JSON line with `"serverInfo":{"name":"axonloop","version":"<engine>"}` |
 
 ## Tools
 
@@ -69,10 +69,10 @@ Writes = changes the plan or project state. Reads are safe to call any time.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `claude mcp list` shows failed | `python` not on PATH, or `.mcp.json` missing | `python .axonloop/fl.py update apply`; run `python .axonloop/fl.py mcp` by hand: it should wait on stdin silently |
-| Tools do not appear | session started before registration, or server not approved | `fl.py configure --apply`, then start a new Claude session |
-| Doctor warns `mcp` | `axonloop` missing from `.mcp.json` | `fl.py update apply` (or `doctor_fix`) |
-| `AxonLoop engine X is not installed` | pinned engine missing | `axonloop setup` in the AxonLoop repo, or `fl.py vendor` ([INSTALL.md](INSTALL.md)) |
+| `claude mcp list` shows failed | `python` not on PATH, or `.mcp.json` missing | `python .axonloop/axonloop.py update apply`; run `python .axonloop/axonloop.py mcp` by hand: it should wait on stdin silently |
+| Tools do not appear | session started before registration, or server not approved | `axonloop.py configure --apply`, then start a new Claude session |
+| Doctor warns `mcp` | `axonloop` missing from `.mcp.json` | `axonloop.py update apply` (or `doctor_fix`) |
+| `AxonLoop engine X is not installed` | pinned engine missing | `axonloop setup` in the AxonLoop repo, or `axonloop.py vendor` ([INSTALL.md](INSTALL.md)) |
 | Codex sees no tools | Codex ignores `.mcp.json` | add the `[mcp_servers.axonloop]` block above |
-| `.mcp.json` unreadable | invalid JSON; install leaves it alone | fix the JSON, then `fl.py update apply` |
-| Tool error text | the same validation as `fl.py` (for example Invalid running lease) | fix the input; the tool never edits `plan.json` |
+| `.mcp.json` unreadable | invalid JSON; install leaves it alone | fix the JSON, then `axonloop.py update apply` |
+| Tool error text | the same validation as `axonloop.py` (for example Invalid running lease) | fix the input; the tool never edits `plan.json` |

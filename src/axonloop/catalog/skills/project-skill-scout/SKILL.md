@@ -9,7 +9,7 @@ Rules: `.axonloop/docs/protocols/skills.md`.
    - **Skills:** https://github.com/anthropics/skills, then curated skill and plugin marketplaces, then vendor repositories (for example a framework's own Claude/AI folder).
    - **Sub-agents:** public collections of Claude Code sub-agent definitions on GitHub (search "claude code subagents" plus the stack name), then vendor repositories.
    - **MCP servers:** the official MCP registry and https://github.com/modelcontextprotocol/servers.
-3. **Review.** Post the shortlist to `/project-roundtable` with `research-agent`, `security-reviewer`, `critic-necessity` and one stack specialist. Each scores fit, quality, maintenance, licence and security from 0 to 5 and records it with `fl.py project decision`. The highest total wins. Any security FAIL disqualifies a candidate.
+3. **Review.** Post the shortlist to `/project-roundtable` with `research-agent`, `security-reviewer`, `critic-necessity` and one stack specialist. Each scores fit, quality, maintenance, licence and security from 0 to 5 and records it with `axonloop.py project decision`. The highest total wins. Any security FAIL disqualifies a candidate.
 4. **Download and install.** The approval rules of the current mode apply.
    - Read every file of the winner. Nothing with install scripts, hooks or binaries runs unreviewed.
    - Pin an exact commit or version.
@@ -20,6 +20,6 @@ Rules: `.axonloop/docs/protocols/skills.md`.
    - skills follow the skill-creator conventions: frontmatter `name` plus a trigger-rich `description`, one job, imperative steps, under about 60 lines, references in sibling files;
    - agents follow skill project-agents.
 7. **Record.**
-   - Run `fl.py learn add "skill/agent X fits Y (source URL)" --category tooling`.
-   - During setup, also run `python .axonloop/fl.py project-setup record skills "installed ...; adapted ...; suggested ..."`.
+   - Run `axonloop.py learn add "skill/agent X fits Y (source URL)" --category tooling`.
+   - During setup, also run `python .axonloop/axonloop.py project-setup record skills "installed ...; adapted ...; suggested ..."`.
 8. **Re-scout** every 30 days through `/project-maintenance`. Check pinned items for updates and advisories, and upgrade only through steps 3 and 4.

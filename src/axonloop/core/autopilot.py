@@ -11,16 +11,18 @@
      auto_continue  after autopilot frees work, in autonomous mode, the runner is started if it is not running.
 
 run() is called by the session hooks, every runner cycle and the dashboard. It changes the plan only through
-`fl.py project` (answer / unblock), so every change is validated, logged as an event and kept in History.
+`axonloop.py project` (answer / unblock), so every change is validated, logged as an event and kept in History.
 """
-import json, subprocess, time
+import json, re, subprocess, time
 from axonloop.paths import ROOT, P, cli_argv, cli_env
 
 MODES = ('manual', 'auto', 'supervisor')
 NEVER_AUTO = ('credentials', 'external')
 STATE = P / 'runtime/autopilot.json'
-DEFAULTS = {'decisions': {'mode': 'manual', 'auto_after_minutes': 0, 'supervisor_timeout_minutes': 30},
-            'blockers': {'auto_unblock': False, 'auto_continue': False}}
+DEFAULTS = {'decisions': {'mode': 'supervisor', 'auto_after_minutes': 0, 'supervisor_timeout_minutes': 10, 'max_open_questions': 3},
+            'blockers': {'auto_unblock': True, 'auto_continue': True}}
+# Only these reach a person: money, credentials, legal, production. A question marked --owner-only, or one that mentions them, is never answered for the owner.
+OWNER_ONLY = re.compile(r'\b(passwords?|api[ _-]?keys?|secrets?|credentials?|payments?|billing|invoices?|licen[cs]e (?:terms|agreement)|legal|gdpr|production (?:data|database|deploy)|delete (?:all|user|customer) data)\b', re.I)
 
 
 def settings(env=None):
@@ -40,6 +42,8 @@ def validate(x):
     for k in ('auto_after_minutes', 'supervisor_timeout_minutes'):
         if k in d and not (type(d[k]) is int and 0 <= d[k] <= 10080):
             raise ValueError(k + ' must be 0..10080 minutes')
+    if 'max_open_questions' in d and not (type(d['max_open_questions']) is int and 0 <= d['max_open_questions'] <= 50):
+        raise ValueError('max_open_questions must be 0..50')
     for k in ('auto_unblock', 'auto_continue'):
         if k in b and type(b[k]) is not bool:
             raise ValueError(k + ' must be true or false')
@@ -48,7 +52,7 @@ def validate(x):
 
 def save(x):
     """Merge validated settings into environment.json (atomic)."""
-    from project import ENV, load, atomic
+    from axonloop.core.task_manager import ENV, load, atomic
     v = validate(x); e = load(ENV)
     for k in ('decisions', 'blockers'):
         e[k] = {**DEFAULTS[k], **(e.get(k) or {}), **v[k]}
@@ -76,9 +80,49 @@ def pending_for_supervisor(s=None, cfg=None):
     if cfg['decisions']['mode'] != 'supervisor':
         return []
     if s is None:
-        from project import read
+        from axonloop.core.task_manager import read
         s = read()
-    return [q for q in s.get('questions', {}).values() if q.get('status') == 'open']
+    return [q for q in s.get('questions', {}).values() if q.get('status') == 'open' and not owner_only(q)]
+
+
+INTENT_KEYS = ('scope', 'constraints', 'acceptance', 'assumptions', 'stack', 'platforms', 'deployment', 'test_strategy')
+
+
+def _words(text):
+    return {w for w in re.findall(r'[a-z0-9]{4,}', str(text or '').lower())}
+
+
+def brief(s=None):
+    """What the supervisor needs to decide as the owner would (ROADMAP R-49): the project's stated intent, its written principles
+    (docs/PRINCIPLES.md when present), and for each open question the earlier decisions on the same topic. Read-only."""
+    if s is None:
+        from axonloop.core.task_manager import read
+        s = read()
+    proj = s.get('project', {})
+    principles = None
+    try:
+        principles = (ROOT / 'docs/PRINCIPLES.md').read_text(encoding='utf-8')[:6000]
+    except OSError:
+        pass
+    decisions = s.get('decisions', [])
+    out = []
+    for q in s.get('questions', {}).values():
+        if q.get('status') != 'open':
+            continue
+        topic = _words(q.get('question')) | _words(q.get('context'))
+        scored = sorted(((len(topic & _words(d.get('text'))), i) for i, d in enumerate(decisions) if d.get('question') != q.get('id')), reverse=True)
+        earlier = [{'by': decisions[i].get('by'), 'text': str(decisions[i].get('text'))[:400]} for n, i in scored[:5] if n >= 2]
+        out.append({**{k: q.get(k) for k in ('id', 'question', 'options', 'recommended', 'context', 'tasks', 'asked_at')},
+                    'owner_only': owner_only(q), 'earlier_decisions': earlier})
+    return {'intent': {k: proj.get(k) for k in INTENT_KEYS if proj.get(k)}, 'principles': principles, 'questions': out,
+            'guidance': "Prefer the owner's stated direction over your own taste. Usually pick the recommended option. Record the answer with "
+                        "`project answer ID --choice N --by supervisor --text \"Why: ...  Intent: <the scope, constraint, principle or earlier decision you used>\"`. "
+                        "Escalate only questions marked owner_only."}
+
+
+def owner_only(q):
+    """A question only the owner can answer (money, credentials, legal, production): never auto-answered, never counted in the budget."""
+    return bool(q.get('owner_only')) or bool(OWNER_ONLY.search(f"{q.get('question', '')} {q.get('context', '')}"))
 
 
 def _decisions(s, cfg, out):
@@ -86,10 +130,13 @@ def _decisions(s, cfg, out):
     if d['mode'] == 'manual':
         return
     wait = d['auto_after_minutes'] if d['mode'] == 'auto' else d['supervisor_timeout_minutes']
-    for q in list(s.get('questions', {}).values()):
-        if q.get('status') != 'open' or q.get('recommended') is None or _age_min(q.get('asked_at')) < wait:
+    opened = sorted((q for q in s.get('questions', {}).values() if q.get('status') == 'open' and not owner_only(q)), key=lambda q: (q.get('asked_at') or '', q['id']))
+    over = {q['id'] for q in opened[max(0, int(d.get('max_open_questions', 3))):]}  # beyond the budget: no waiting, the recommended option is the answer
+    for q in opened:
+        if q.get('recommended') is None or (q['id'] not in over and _age_min(q.get('asked_at')) < wait):
             continue
-        why = 'auto decision: recommended option' if d['mode'] == 'auto' else f'supervisor did not decide within {wait} min: recommended option'
+        why = ('question budget (%d open): recommended option' % d.get('max_open_questions', 3)) if q['id'] in over else \
+              ('auto decision: recommended option' if d['mode'] == 'auto' else f'supervisor did not decide within {wait} min: recommended option')
         ok, msg = _cli('project', 'answer', q['id'], '--recommended', '--by', 'auto', '--text', why)
         (out['answered'] if ok else out['errors']).append(q['id'] if ok else f"{q['id']}: {msg}")
 
@@ -132,7 +179,7 @@ def _continue(s, cfg, out):
     if not any(t['status'] == 'planned' and all(ts[d]['status'] in ('done', 'review') for d in t['deps']) for t in ts.values()):
         return
     try:
-        import setup_gate
+        from axonloop.core import setup_gate
         if setup_gate.blocking():
             out['continue'] = 'skipped: project setup incomplete'; return
     except Exception:
@@ -152,7 +199,7 @@ def run(trigger='manual', in_runner=False):
     """One autopilot pass. Never raises; returns what it did."""
     out = {'at': time.time(), 'trigger': trigger, 'answered': [], 'unblocked': [], 'continue': None, 'errors': []}
     try:
-        from project import read
+        from axonloop.core.task_manager import read
         cfg = settings()
         if cfg['decisions']['mode'] == 'manual' and not cfg['blockers']['auto_unblock'] and not cfg['blockers']['auto_continue']:
             return out
@@ -166,7 +213,7 @@ def run(trigger='manual', in_runner=False):
         out['errors'].append(type(exc).__name__ + ': ' + str(exc)[:200])
     try:
         if out['answered'] or out['unblocked'] or out['errors'] or out['continue']:
-            from runlog import append
+            from axonloop.core.runlog import append
             append('autopilot.log', f"{trigger}: answered={out['answered']} unblocked={out['unblocked']} continue={out['continue']} errors={out['errors'][:2]}")
         STATE.parent.mkdir(parents=True, exist_ok=True)
         STATE.write_text(json.dumps(out, indent=2), encoding='utf-8')

@@ -4,7 +4,7 @@
                                          (daily, cached); prints whether an update exists; writes runtime/update.json with the changelog sections between the two
   update apply [--to VERSION] [--from PATH] [--dry-run] [--mode global]
                                          re-pin .axonloop/VERSION and refresh the managed project files the project
-                                         has not edited (protocols, chosen agents and skills, fl.py, CLAUDE.md);
+                                         has not edited (protocols, chosen agents and skills, axonloop.py, CLAUDE.md);
                                          edited ones are kept and the new version is staged under .axonloop/runtime/update/.
                                          --mode global migrates a 0.5 project (engine code inside .axonloop/) to the
                                          global engine: unedited engine dirs are removed, edited ones archived.
@@ -26,10 +26,8 @@ project docs, runtime, logs and archives. The check runs at most once a day from
 """
 import argparse, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'core'))
-import harness
-import autoupdate
+from axonloop.core import harness
+from axonloop.scripts import autoupdate
 from axonloop.paths import ENGINE, VERSION, ROOT, P, home, boot_argv
 
 CACHE = P / 'runtime/update.json'
@@ -136,7 +134,7 @@ def check(force=False, src=None):
     if avail:
         res['changelog'] = changelog_between(cur, latest, [where, r['source_dir']])
         if not engine_at(where or ''):
-            res['note'] = 'Newer version in the source repo: pull it and run `axonloop.cmd setup` there, then `fl.py update apply`'
+            res['note'] = 'Newer version in the source repo: pull it and run `axonloop.cmd setup` there, then `axonloop.py update apply`'
     harness.write_json(CACHE, {**cached, **res})  # keep previous / blocked_versions / pending_repin
     return res
 
@@ -159,7 +157,7 @@ def legacy_present():
 def rewrite_paths(f):
     """0.5 command paths -> 0.6 launcher, in a project-edited instruction file. Returns True if changed."""
     t = f.read_text(encoding='utf-8')
-    n = OLD_CMD.sub(lambda m: 'python .axonloop/fl.py ' + m.group(1), t)
+    n = OLD_CMD.sub(lambda m: 'python .axonloop/axonloop.py ' + m.group(1), t)
     if n != t:
         f.write_text(n, encoding='utf-8'); return True
     return False
@@ -240,7 +238,7 @@ def apply(to, src, dry, mode, full=False):
     base = rec.get('files'); declined = set(rec.get('declined', []))
     if base is None:
         if not legacy:
-            sys.exit('No install record: run `fl.py update adopt` once, then apply')
+            sys.exit('No install record: run `axonloop.py update adopt` once, then apply')
         base = {}  # pre-0.5 install without a record: every legacy file counts as edited and is archived, not deleted
     source_repo = harness.is_source_repo(ROOT)
     agents, skills = selection()
@@ -314,13 +312,13 @@ def apply(to, src, dry, mode, full=False):
             out['setup'] = (json.loads(r.stdout).get('fixed') if not r.returncode else 'fix failed: ' + (r.stderr or r.stdout)[-300:])
         if before and before != VERSION:  # the project's dashboard and the hub move to the new version too
             try:
-                import hubctl
+                from axonloop.core import hubctl
                 out['dashboard'] = {**hubctl.restart_project_server(ROOT), **hubctl.restart_hub()}
             except Exception as exc:
                 out['dashboard'] = {'error': type(exc).__name__}
         if before and before != VERSION and not source_repo:
             try:  # single engine: the version this project left is deleted unless the global current one still is it
-                import engine as _engine
+                from axonloop.scripts import engine as _engine
                 out['engines_pruned'] = _engine.prune(home(), VERSION).get('pruned')
             except Exception as exc:
                 out['engines_pruned'] = 'prune failed: ' + type(exc).__name__
@@ -368,7 +366,7 @@ def set_auto(mode):
     f = P / 'config/environment.json'
     cfg = harness.load_json(f)
     if not isinstance(cfg, dict):
-        sys.exit('No readable .axonloop/config/environment.json: run `fl.py environment` or `axonloop install` first')
+        sys.exit('No readable .axonloop/config/environment.json: run `axonloop.py environment` or `axonloop install` first')
     if not isinstance(cfg.get('update'), dict):
         cfg['update'] = {}
     cfg['update']['auto'] = mode
@@ -393,7 +391,7 @@ def run_in(root, args, timeout=900):
 
 def apply_all(args):
     """`update all`: apply the update in every project in the global registry (~/.axonloop/projects.json)."""
-    import registry
+    from axonloop.core import registry
     out = {'projects': [], 'skipped': []}
     for root in sorted(registry._load()):
         if not Path(root, '.axonloop').is_dir():

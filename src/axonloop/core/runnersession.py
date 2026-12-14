@@ -3,10 +3,10 @@
 Files under .axonloop/runtime/runner/: transcript.jsonl (one record per event), session.json (session id, model, pid).
 The supervisor owns the process; owner messages arrive through inbox.jsonl and are written to the session's stdin.
 """
-import json, os, subprocess, threading, time
+import json, subprocess, threading, time
 from pathlib import Path
 
-import runnerchat
+from axonloop.core import runnerchat
 
 MODELS = ('haiku', 'sonnet', 'opus')
 DEFAULT_MODEL = 'haiku'

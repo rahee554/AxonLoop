@@ -1,6 +1,6 @@
 # AxonLoop features, per project
 
-`FL` = `python .axonloop/fl.py` (run in the project). `P` = `FL project`, `Q` = `FL quality`. MCP tool names are for server `axonloop` ([MCP.md](MCP.md)). Dashboard pages are in the left nav (`FL dashboard`). All project data lives under `.axonloop/` in that project; the engine is global ([INSTALL.md](INSTALL.md)). Never edit `plan.json`; change it only through `P` or the MCP tools.
+`AX` = `python .axonloop/axonloop.py` (run in the project). `P` = `AX project`, `Q` = `AX quality`. MCP tool names are for server `axonloop` ([MCP.md](MCP.md)). Dashboard pages are in the left nav (`AX dashboard`). All project data lives under `.axonloop/` in that project; the engine is global ([INSTALL.md](INSTALL.md)). Never edit `plan.json`; change it only through `P` or the MCP tools.
 
 | Data | Path (per project) |
 |---|---|
@@ -19,16 +19,16 @@
 | | |
 |---|---|
 | What | Eleven ordered steps every project finishes before any work starts: toolchain, register, instructions, requirements, research, environment, agents, skills, architecture, plan, lessons. Each step is checked automatically. Requirements, research, environment, agents and skills also need recorded evidence (research needs source URLs). A step cannot pass while an earlier one is open. Install creates the gate, writes the root `CLAUDE.md` AxonLoop section and registers the project. `update apply` adds the gate to older projects. |
-| Agent | `FL project-setup status` / `next` / `record STEP "evidence"` / `fix` / `complete` / `init`. Skills: `project-setup` (the procedure), `project-analyze`, `project-agents`, `project-update`, `axonloop-audit` (repair an existing install). The session-start hook prints the next step while the gate is open. |
-| Enforced | `P claim` and `FL runner start` are refused until `complete` passes. |
+| Agent | `AX project-setup status` / `next` / `record STEP "evidence"` / `fix` / `complete` / `init`. Skills: `project-setup` (the procedure), `project-analyze`, `project-agents`, `project-update`, `axonloop-audit` (repair an existing install). The session-start hook prints the next step while the gate is open. |
+| Enforced | `P claim` and `AX runner start` are refused until `complete` passes. |
 | Data | `.axonloop/config/setup.json` (records, `completed_at`) |
 
 ## 0b. Autopilot: decisions, auto-unblock, auto-continue (0.7.4)
 | | |
 |---|---|
 | What | `decisions.mode`: `manual`, `auto` (answer with the recommended option after N minutes) or `supervisor` (the decision-supervisor agent, Opus, decides and gives a rationale, escalating money, credentials, legal and production questions; falls back to the recommendation after a timeout). `blockers.auto_unblock` frees tasks whose blockers are cleared (never credentials or external). `blockers.auto_continue` restarts the runner when work is freed (autonomous mode, setup complete). |
-| Agent | `FL autopilot status/run/questions`; in supervisor mode `answer next` shows `decide` items: launch `decision-supervisor` (skill `project-decide`). Agents never change the modes. |
-| Owner | **Owner decisions** page: Autopilot card (mode, delay or timeout, auto-unblock, Run now). **Blockers** page: auto-unblock and auto-continue toggles. CLI: `FL autopilot set ...` |
+| Agent | `AX autopilot status/run/questions/brief` (`brief` is what the supervisor reads: intent, principles, questions, earlier decisions); in supervisor mode `answer next` shows `decide` items: launch `decision-supervisor` (skill `project-decide`). Agents never change the modes. |
+| Owner | **Owner decisions** page: Autopilot card (mode, delay or timeout, auto-unblock, Run now). **Blockers** page: auto-unblock and auto-continue toggles. CLI: `AX autopilot set ...` |
 | Runs | session hooks, every runner cycle, every minute while the dashboard is open |
 | Data | `environment.json` `decisions`, `blockers`; `runtime/autopilot.json`; `logs/autopilot.log`; answers are recorded with `by: auto` or `by: supervisor` |
 
@@ -52,7 +52,7 @@
 | | |
 |---|---|
 | What | One queue of what to do next without asking the owner: reviews (first when over the review cap), stale recovery, self-fixable blockers, then ready tasks, each with a reason and a parallel batch size. |
-| Agent | `FL answer next` (also `answer summary`, `blockers`, `task ID`, `testing`, `policy`, `tree --limit 30`). MCP: `next_work`, `resolve_blockers`, `recover_stale`, `triage_findings`. Stale running task: `P recover ID "agent stopped"` |
+| Agent | `AX answer next` (also `answer summary`, `blockers`, `task ID`, `testing`, `policy`, `tree --limit 30`). MCP: `next_work`, `resolve_blockers`, `recover_stale`, `triage_findings`. Stale running task: `P recover ID "agent stopped"` |
 | Owner | Overview and Autonomous pages |
 | Data | computed from `plan.json`; nothing stored |
 
@@ -60,7 +60,7 @@
 | | |
 |---|---|
 | What | Limits on parallel agents: total 8, haiku 4, sonnet 3, opus 1, spawn depth 2, one slot reserved for blockers (defaults; `answer summary` shows `limits`). Review cap 10. |
-| Agent | `FL configure --mode standard --total 8 --haiku 4 --sonnet 3 --opus 1 --apply`; claim enforces them |
+| Agent | `AX configure --mode standard --total 8 --haiku 4 --sonnet 3 --opus 1 --apply`; claim enforces them |
 | Owner | Settings form on the Workspace page; Agents page shows running agents |
 | Data | `config/environment.json` |
 
@@ -68,7 +68,7 @@
 | | |
 |---|---|
 | What | Unattended work needs explicit grants (`edit`, `shell`, `agents`), then autonomous mode. Hooks (`bash-guard`) still block dangerous commands. |
-| Agent | `FL autonomy request`, `FL autonomy grant NAME... [--all]`, `FL autonomy revoke NAME`, `FL autonomy status`, then `FL configure --mode autonomous --apply`; start a new session |
+| Agent | `AX autonomy request`, `AX autonomy grant NAME... [--all]`, `AX autonomy revoke NAME`, `AX autonomy status`, then `AX configure --mode autonomous --apply`; start a new session |
 | Owner | Autonomous page; Workspace settings |
 | Data | `config/environment.json`; `.claude/settings.json` (regenerated) |
 
@@ -76,7 +76,7 @@
 | | |
 |---|---|
 | What | A supervised unattended loop that runs the agent runtime (Claude or Codex) until no work is left or owner-blocked work remains. Refuses outside autonomous mode and in untrusted Claude folders. |
-| Agent | `FL runner start [--runtime claude/codex] [--focus ID,ID]`, `stop`, `status`. MCP: `runner` |
+| Agent | `AX runner start [--runtime claude/codex] [--focus ID,ID]`, `stop`, `status`. MCP: `runner` |
 | Owner | Autonomous page: **Start working** (whole plan), per-task **Start**, **Start next**, and the **Startable now** panel (planned tasks with all deps done) |
 | Data | `.axonloop/runtime/runner/` (state and logs; Logs page, Runner tab). Verified: outside autonomous mode `runner start` prints the autonomy fix |
 
@@ -100,7 +100,7 @@
 | | |
 |---|---|
 | What | Short lessons (max 300 chars) in categories workflow, owner-style, project, structure, errors, testing, performance, tooling. Repeating one raises confidence. `task_start` returns the relevant ones. `distill` lists candidates to fold into skills, agents or AGENTS.md. |
-| Agent | `FL learn add "text" --category testing [--tags a,b --kind worked/failed/convention --task ID]`, `learn list [--category C --tags a,b]`, `learn summary`, `learn distill [--category C]`, `learn prune [--apply]`, `learn confirm/refute/delete ID`. MCP: `learn_add`, `learn_list`, `learn_summary`, `learn_distill` |
+| Agent | `AX learn add "text" --category testing [--tags a,b --kind worked/failed/convention --task ID]`, `learn list [--category C --tags a,b]`, `learn summary`, `learn distill [--category C]`, `learn prune [--apply]`, `learn confirm/refute/delete ID`. MCP: `learn_add`, `learn_list`, `learn_summary`, `learn_distill` |
 | Owner | Lessons page |
 | Data | `project/lessons.json`, `project/lessons-summary.json` |
 
@@ -118,7 +118,7 @@ Agents: `.claude/skills/<name>/SKILL.md`, invoked by name (`/project-architect`)
 | | |
 |---|---|
 | What | Independent reviewers (not the task owner) challenge a plan or change; findings are triaged and verified. |
-| Agent | Skill `project-roundtable`; `FL findings ...` (list, triage, verify); MCP `triage_findings`; protocol [review.md](../src/axonloop/docs/protocols/review.md) |
+| Agent | Skill `project-roundtable`; `AX findings ...` (list, triage, verify); MCP `triage_findings`; protocol [review.md](../src/axonloop/docs/protocols/review.md) |
 | Owner | Quality page (open findings) |
 | Data | `plan.json` (`findings`) |
 
@@ -126,7 +126,7 @@ Agents: `.claude/skills/<name>/SKILL.md`, invoked by name (`/project-architect`)
 | | |
 |---|---|
 | What | Tests are registered as executable argv (no shell) with task ids and fingerprint paths. A change to a fingerprinted file makes a test stale. Failing or stale required tests block completion. |
-| Agent | `Q register test.json` (template `.axonloop/docs/templates/test.json`), `Q run TEST_ID`, `Q status`, `FL answer testing [ID]`, `FL browser spec.json` |
+| Agent | `Q register test.json` (template `.axonloop/docs/templates/test.json`), `Q run TEST_ID`, `Q status`, `AX answer testing [ID]`, `AX browser spec.json` |
 | Owner | Tests page (runs, status, live run indicator); Quality page |
 | Data | `plan.json` (`tests`); run logs `.axonloop/logs/test-<id>.log` |
 
@@ -134,7 +134,7 @@ Agents: `.claude/skills/<name>/SKILL.md`, invoked by name (`/project-architect`)
 | | |
 |---|---|
 | What | Hook, test, maintenance and runner logs, redacted at source. Old generated logs are pruned by policy. |
-| Agent | `Q clean-logs [--apply]`, `FL maintenance` |
+| Agent | `Q clean-logs [--apply]`, `AX maintenance` |
 | Owner | Logs page (tabs incl. Hooks and Runner) |
 | Data | `.axonloop/logs/`, `.axonloop/runtime/runner/` |
 
@@ -142,7 +142,7 @@ Agents: `.claude/skills/<name>/SKILL.md`, invoked by name (`/project-architect`)
 | | |
 |---|---|
 | What | One page showing whether the MCP server is registered and answers `initialize`, Claude Code and Codex are installed, the folder is trusted, hooks work, and the runner state. |
-| Agent | `FL doctor` for the same checks with fixes; MCP `doctor_fix` |
+| Agent | `AX doctor` for the same checks with fixes; MCP `doctor_fix` |
 | Owner | Status page |
 | Data | read from `.mcp.json`, `.claude/settings.json`, `runtime/runner/` |
 
@@ -158,7 +158,7 @@ Agents: `.claude/skills/<name>/SKILL.md`, invoked by name (`/project-architect`)
 | | |
 |---|---|
 | What | One hub port (8765) serves every project at `/p/<key>/`; each project runs its own dashboard process on a free port. |
-| Agent | `FL dashboard` (opens the project in the hub), `FL projects` (registry), `FL hub` (starts the hub: it runs in the foreground) |
+| Agent | `AX dashboard` (opens the project in the hub), `AX projects` (registry), `AX hub` (starts the hub: it runs in the foreground) |
 | Owner | project switcher in the header |
 | Data | global `~/.axonloop/projects.json` (set `AXONLOOP_HOME` to move it); port override `dashboard.preferred_port` in `config/environment.json` |
 
@@ -166,7 +166,7 @@ Agents: `.claude/skills/<name>/SKILL.md`, invoked by name (`/project-architect`)
 | | |
 |---|---|
 | What | The engine lives once per machine in `~/.axonloop/engines/<version>/`; each project pins a version. Update is safe: your edits are kept. |
-| Agent | `FL version`, `FL update check [--force]`, `FL update apply [--to VERSION] [--dry-run]`, `FL update apply --mode global` (0.5 projects), `FL update adopt`, `FL vendor` (copy into `.axonloop/engine` for CI; delete it to go back), machine: `axonloop setup` |
+| Agent | `AX version`, `AX update check [--force]`, `AX update apply [--to VERSION] [--dry-run]`, `AX update apply --mode global` (0.5 projects), `AX update adopt`, `AX vendor` (copy into `.axonloop/engine` for CI; delete it to go back), machine: `axonloop setup` |
 | Owner | update notice and Status page |
 | Data | `.axonloop/VERSION`, `installed.json`, `source.json`, `runtime/update.json`; global `~/.axonloop/` |
 
@@ -174,7 +174,7 @@ Agents: `.claude/skills/<name>/SKILL.md`, invoked by name (`/project-architect`)
 | | |
 |---|---|
 | What | Checks Python, git, runtimes, engine pin, MCP registration, PATH, hooks and trust; each problem prints its fix. |
-| Agent | `FL doctor`; MCP `doctor_fix apply=true` for safe repairs |
+| Agent | `AX doctor`; MCP `doctor_fix apply=true` for safe repairs |
 | Owner | Status page |
 | Data | none |
 
@@ -182,7 +182,7 @@ Agents: `.claude/skills/<name>/SKILL.md`, invoked by name (`/project-architect`)
 | | |
 |---|---|
 | What | Finds files changed outside any task or plan (strays). Preview by default; deletes only with `--delete`. |
-| Agent | `FL clean-stray [--delete]` (prints `N candidate(s); N deleted; N skipped`). Run before committing. MCP `drift` |
+| Agent | `AX clean-stray [--delete]` (prints `N candidate(s); N deleted; N skipped`). Run before committing. MCP `drift` |
 | Owner | Overview and Quality pages |
 | Data | none |
 
@@ -198,6 +198,6 @@ Agents: `.claude/skills/<name>/SKILL.md`, invoked by name (`/project-architect`)
 | | |
 |---|---|
 | What | `CHANGELOG.md` in the engine repo lists every change per version; each batch bumps the patch version. |
-| Agent | `FL update check` shows current and latest; `FL update apply --dry-run` previews what changes in the project |
+| Agent | `AX update check` shows current and latest; `AX update apply --dry-run` previews what changes in the project |
 | Owner | read `CHANGELOG.md` before updating |
 | Data | engine repo `CHANGELOG.md` |

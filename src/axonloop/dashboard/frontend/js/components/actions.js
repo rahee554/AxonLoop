@@ -9,9 +9,9 @@ const RUNTIMES = [{ value: 'claude', label: 'Claude' }, { value: 'codex', label:
 /** Grants an unattended run needs (see .axonloop/docs/protocols/autonomy.md). */
 export const REQUIRED_GRANTS = ['edit', 'shell', 'agents', 'web', 'git-commit', 'install', 'containers'];
 export const AUTONOMY_STEPS = [
-  'python .axonloop/fl.py autonomy request',
-  'python .axonloop/fl.py autonomy grant --all',
-  'python .axonloop/fl.py configure --mode autonomous --apply',
+  'python .axonloop/axonloop.py autonomy request',
+  'python .axonloop/axonloop.py autonomy grant --all',
+  'python .axonloop/axonloop.py configure --mode autonomous --apply',
 ];
 
 const inflight = new Set();

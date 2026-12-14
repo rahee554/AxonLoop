@@ -1,6 +1,6 @@
 """Dashboard quick actions: a fixed whitelist of AxonLoop commands the owner can run from the Actions page.
 
-Each action runs `fl.py` subcommands (never a shell, never free-form arguments) and returns their parsed output.
+Each action runs `axonloop.py` subcommands (never a shell, never free-form arguments) and returns their parsed output.
 "agent" actions do not run code: they post an instruction to the runner chat for the coordinator agent.
 """
 import json, subprocess
@@ -56,7 +56,7 @@ def run(action):
         raise ValueError('Unknown action')
     group, label, _, argvs, _, prompt = ACTIONS[action]
     if argvs is None:
-        import runnerchat
+        from axonloop.core import runnerchat
         rec = runnerchat.add_message(P / 'runtime/runner', prompt)
         running = False
         try:
@@ -64,7 +64,7 @@ def run(action):
         except (OSError, ValueError):
             pass
         return {'action': action, 'label': label, 'ok': True, 'steps': [{'command': 'runner message', 'exit': 0,
-                'output': {'queued': rec['id'], 'note': 'Delivered to the running coordinator.' if running else 'Queued: the coordinator reads it when the runner starts (Runner page, or `fl.py runner start`).'}}]}
+                'output': {'queued': rec['id'], 'note': 'Delivered to the running coordinator.' if running else 'Queued: the coordinator reads it when the runner starts (Runner page, or `axonloop.py runner start`).'}}]}
     steps, ok = [], True
     for argv in argvs:
         try:
@@ -75,5 +75,5 @@ def run(action):
         except subprocess.TimeoutExpired:
             code, out = -1, 'Timed out after 180 s'
         ok = ok and code == 0
-        steps.append({'command': 'fl.py ' + ' '.join(argv), 'exit': code, 'output': out})
+        steps.append({'command': 'axonloop.py ' + ' '.join(argv), 'exit': code, 'output': out})
     return {'action': action, 'label': label, 'ok': ok, 'steps': steps}

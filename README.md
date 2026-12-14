@@ -3,7 +3,7 @@
 <p align="center">
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT"></a>
 <a href="https://github.com/rahee554/AxonLoop/actions/workflows/verify.yml"><img src="https://github.com/rahee554/AxonLoop/actions/workflows/verify.yml/badge.svg" alt="CI status"></a>
-<img src="https://img.shields.io/badge/version-0.7.1-blue" alt="Version 0.7.1">
+<img src="https://img.shields.io/badge/version-0.7.23-blue" alt="Version 0.7.23">
 <img src="https://img.shields.io/badge/python-3.10%2B-blue?logo=python&logoColor=white" alt="Python 3.10+">
 <img src="https://img.shields.io/badge/dependencies-none-brightgreen" alt="No third-party dependencies">
 <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey" alt="Windows, Linux, macOS">
@@ -64,13 +64,13 @@ axonloop.cmd setup --path     # also add ~/.axonloop/bin to your user PATH (othe
 ```
 Or with pip straight from this repository: `pip install git+https://github.com/rahee554/AxonLoop.git`, then `axonloop setup`. From a clone, `pip install .` works too.
 
-The engine keeps itself current: `axonloop setup` records this repository as its source, and the daily automatic check fetches the release tags from it. Patch releases apply on their own; minor and major releases wait for `python .axonloop/fl.py update apply`. Turn it off with `update.auto` or `AXONLOOP_NO_AUTO_UPDATE=1`. See [docs/INSTALL.md](docs/INSTALL.md#automatic-updates).
+The engine keeps itself current: `axonloop setup` records this repository as its source, and the daily automatic check fetches the release tags from it. Patch releases apply on their own; minor and major releases wait for `python .axonloop/axonloop.py update apply`. Turn it off with `update.auto` or `AXONLOOP_NO_AUTO_UPDATE=1`. See [docs/INSTALL.md](docs/INSTALL.md#automatic-updates).
 
-If `fl.py` ever says the engine is missing, run `setup` again (or `python .axonloop/fl.py vendor` for CI). The full guide, with expected output and a troubleshooting table, is [docs/INSTALL.md](docs/INSTALL.md).
+If `axonloop.py` ever says the engine is missing, run `setup` again (or `python .axonloop/axonloop.py vendor` for CI). The full guide, with expected output and a troubleshooting table, is [docs/INSTALL.md](docs/INSTALL.md).
 
 | Global, once per machine (`~/.axonloop/`) | Per project |
 |---|---|
-| `engines/<version>/` the engine; `engines/current.txt` | `.axonloop/`: `fl.py`, `VERSION`, `config/`, `project/` (plan), `runtime/`, `logs/` |
+| `engines/<version>/` the engine; `engines/current.txt` | `.axonloop/`: `axonloop.py`, `VERSION`, `config/`, `project/` (plan), `runtime/`, `logs/` |
 | `bin/` the `axonloop` shims | `.claude/` (agents, skills, settings), `AGENTS.md`, `CLAUDE.md` |
 | `projects.json` registry used by the hub | `.mcp.json` (the `axonloop` MCP server) |
 
@@ -79,13 +79,13 @@ If `fl.py` ever says the engine is missing, run `setup` again (or `python .axonl
 axonloop.cmd install /path/to/project            # preview
 axonloop.cmd install /path/to/project --apply
 ```
-The project gets only its data, a 30-line launcher (`.axonloop/fl.py`) pinned to the engine version, and the agent instructions. No engine code. For CI or cloud agents without the global engine, run `python .axonloop/fl.py vendor` and commit `.axonloop/engine/`.
+The project gets only its data, a 30-line launcher (`.axonloop/axonloop.py`) pinned to the engine version, and the agent instructions. No engine code. For CI or cloud agents without the global engine, run `python .axonloop/axonloop.py vendor` and commit `.axonloop/engine/`.
 
 **3. Open your agent in the project folder** and say:
 
 > Read AGENTS.md and run /project-setup.
 
-The agent then works through the **gated setup**: every step, in order, none skipped. `python .axonloop/fl.py project-setup status` shows where it is.
+The agent then works through the **gated setup**: every step, in order, none skipped. `python .axonloop/axonloop.py project-setup status` shows where it is.
 
 | # | Step | Checked by AxonLoop |
 |---|---|---|
@@ -101,7 +101,7 @@ The agent then works through the **gated setup**: every step, in order, none ski
 | 10 | full task DAG | a valid plan whose tasks all have acceptance criteria |
 | 11 | lessons recorded | at least one lesson from this setup |
 
-Until `fl.py project-setup complete` succeeds, `project claim` and `runner start` are refused. Then the agent runs the plan with `project-run`.
+Until `axonloop.py project-setup complete` succeeds, `project claim` and `runner start` are refused. Then the agent runs the plan with `project-run`.
 
 **Repair an existing project:** `/axonloop-audit` analyses and fixes an older or half-finished AxonLoop install. **Update:** `/project-update`.
 
@@ -131,16 +131,16 @@ flowchart LR
 
 | Principle | What enforces it |
 |---|---|
-| **One source of truth** | A JSON task DAG, changed only through `fl.py project`. Agents read small views (`fl.py answer next`, `task ID`, `search`, `health`), never the whole plan. Old history is archived automatically. |
+| **One source of truth** | A JSON task DAG, changed only through `axonloop.py project`. Agents read small views (`axonloop.py answer next`, `task ID`, `search`, `health`), never the whole plan. Old history is archived automatically. |
 | **Done means proven** | Completing a task requires recorded evidence, passing registered tests and independent reviewers: 1 normally, 5 for high risk, 8 for critical. Owners can't review their own work. Security findings can't be outvoted. |
 | **Never stop halfway** | "Not built yet" is work, not a blocker. A task can only be blocked as a dependency on an existing fix task, or with a recorded owner-decision, credentials, capacity or external reason. |
 | **No duplicates, no chaos** | Imports reject duplicate tasks. Claims enforce model quotas, file ownership and a review-backlog limit. Leases reveal abandoned work. |
 | **Safe by default** | Standard permission mode asks before sensitive actions. Commits are task-scoped: no `git add -A`, no force push, no automatic push. A Bash guard catches unquoted redirects and mangled Windows paths before they litter your repo. |
 | **Fully autonomous** | The owner grants permissions once. Agents never ask: they decide, record decisions, block owner-only items and keep working until the plan is done. |
-| **Autopilot** | Owner questions can be decided automatically (recommended option) or by a **decision-supervisor** agent. Cleared blockers unblock themselves and the runner continues. Toggles are on the Owner decisions and Blockers pages, or use `fl.py autopilot set`. |
+| **Autopilot** | Owner questions can be decided automatically (recommended option) or by a **decision-supervisor** agent. Cleared blockers unblock themselves and the runner continues. Toggles are on the Owner decisions and Blockers pages, or use `axonloop.py autopilot set`. |
 | **Fits the project** | Only the agents and skills that match the detected stack are installed. The setup gate makes the agent tailor them and write project-specific ones; plain copies do not pass. |
 | **Setup before work** | `project-setup` steps are ordered and verified. No task starts until requirements, research, dependencies, agents, skills, architecture, plan and lessons are done. |
-| **Stays current** | Each project knows its AxonLoop version, checks for updates once a day, and `fl.py update apply` upgrades it without touching files you changed. |
+| **Stays current** | Each project knows its AxonLoop version, checks for updates once a day, and `axonloop.py update apply` upgrades it without touching files you changed. |
 | **Many projects** | One switcher (Ctrl+K) lists every project on the machine with progress, version and mode, and starts its dashboard. |
 | **Low token use** | Instruction files are short indexes of links. Agents load one protocol or skill at a time. Screenshot review goes to the cheapest model. |
 | **Self-checking setup** | `doctor` flags oversized or contradictory instructions, broad permissions, invalid hooks, reviewers with write access, personal paths and root clutter. |
@@ -171,7 +171,7 @@ Light theme by default, with a dark toggle.
 | Gemini CLI | set `contextFileName` to `AGENTS.md` |
 
 - **Skills and roles** are plain Markdown, so any agent can follow them.
-- **Non-Claude runtimes** report their sessions with `fl.py agents`, and show up on the dashboard next to Claude.
+- **Non-Claude runtimes** report their sessions with `axonloop.py agents`, and show up on the dashboard next to Claude.
 - **Many agents** can share one plan safely through claims and file ownership.
 - **Many projects** each keep their own state and port, and appear together in the Workspace view.
 
@@ -187,18 +187,18 @@ axonloop.cmd projects          # all AxonLoop projects on this machine
 axonloop.cmd configure --apply # sync quotas and permissions into Claude settings
 ```
 
-On Linux and macOS, replace `axonloop.cmd` with `python .axonloop/fl.py`.
+On Linux and macOS, replace `axonloop.cmd` with `python .axonloop/axonloop.py`.
 
 ## What gets added to your project
 
 ```text
 your-project/
   AGENTS.md          shared agent contract (short index of links)
-  axonloop.cmd      shim for .axonloop/fl.py
+  axonloop.cmd      shim for .axonloop/axonloop.py
   .mcp.json          registers the axonloop MCP server
   .claude/           Claude Code instructions, chosen agents and skills, settings with hooks
   .axonloop/
-    fl.py  VERSION   launcher, pinned engine version
+    axonloop.py  VERSION   launcher, pinned engine version
     config/ project/ policy and the plan (yours)
     docs/            protocols and input examples agents read
     runtime/ logs/   generated, ignored
@@ -219,7 +219,7 @@ The engine (CLI, dashboard, hub, runner) lives once per machine in `~/.axonloop/
 
 - **AxonLoop coordinates; your agent executes.** Native sub-agents, concurrency and hooks depend on your agent's CLI version.
 - **Quotas are policy.** Model quotas and token budgets are enforced on task claims, not at the API level.
-- **The dashboard shows only what was reported.** Live agents come from hooks or the `fl.py agents` CLI; AxonLoop never infers them.
+- **The dashboard shows only what was reported.** Live agents come from hooks or the `axonloop.py agents` CLI; AxonLoop never infers them.
 - **No automatic installs.** The Playwright browser runner and external skills need your approval before anything is installed.
 
 ## Contributing

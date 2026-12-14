@@ -1,7 +1,7 @@
 """Detect toolchains, generate a conservative setup plan, optionally execute local installs."""
 import argparse,json,os,platform,shutil,subprocess,sys,time
 from pathlib import Path
-from project import ROOT,P,ENV,scan,atomic,load,require,now
+from axonloop.core.task_manager import ROOT, P, ENV, scan, atomic, load, require, now
 TOOLS={'Rust':['cargo','rustc','rustup'],'Go':['go'],'PHP':['php','composer'],'Laravel':['php','composer'],'JavaScript/TypeScript':['node','npm','pnpm','yarn','bun'],'Python':['python'],'Docker':['docker'],'JVM':['java'],'Java':['java'],'C/C++':['cmake'],'Ruby':['ruby','bundle'],'Flutter':['flutter'],'.NET':['dotnet']}
 def inventory():
     info=scan(); names={'git','claude','python','docker','wsl','node','npm','sccache'}|{x for s in info['stack'] for x in TOOLS.get(s,[])}

@@ -10,9 +10,10 @@ from urllib.parse import urlsplit, parse_qs
 from http.cookies import SimpleCookie
 
 HERE = Path(__file__).resolve()
-sys.path[:0] = [str(HERE.parents[2]), str(HERE.parents[1] / 'core'), str(HERE.parent)]
-import registry, wsproto, hubctl, hubhome, workspace, newui, chatbridge
-from axonloop.paths import cli_argv, cli_env, boot_argv, VERSION
+if __package__ in (None, ''):  # started as a file (`python .../dashboard/hub.py`): make the engine package importable
+    sys.path.insert(0, str(HERE.parents[2]))
+from axonloop.core import registry; from axonloop.dashboard import wsproto; from axonloop.core import hubctl; from axonloop.dashboard import hubhome; from axonloop.dashboard import workspace; from axonloop.dashboard import newui; from axonloop.dashboard import chatbridge
+from axonloop.paths import cli_env, boot_argv, VERSION
 
 HOP = {'connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization', 'te', 'trailers', 'transfer-encoding', 'upgrade', 'host', 'origin', 'content-length'}
 _start_lock = threading.Lock()
@@ -51,7 +52,7 @@ def ensure(p):
         root = Path(p['root'])
         flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
         legacy = root / '.axonloop/dashboard/server.py'
-        if (root / '.axonloop/fl.py').is_file() or not legacy.is_file():
+        if (root / '.axonloop/axonloop.py').is_file() or not legacy.is_file():
             # every project server runs this hub's engine (the global one): one engine for the whole machine
             argv = [*boot_argv(), 'dashboard', '--port', '0', '--no-browser']
         else:

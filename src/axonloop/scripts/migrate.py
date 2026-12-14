@@ -3,7 +3,7 @@ Never infers staleness from age, never silently overwrites or permanently delete
 """
 import argparse, hashlib, json, os, shutil, sys, uuid
 from pathlib import Path
-from project import ROOT, P, atomic, now, require, read, conflict, transaction, event
+from axonloop.core.task_manager import ROOT, P, atomic, now, require, transaction, event
 
 ARCHIVE = P / 'archive' / 'migration'
 PROTECTED = {'CLAUDE.md', '.claude/CLAUDE.md', '.claude/settings.json', '.axonloop/config/environment.json', '.gitignore', 'README.md'}
@@ -51,7 +51,7 @@ def archive(manifest):
         for x in manifest:
             p=allowed(x['path']);require(digest(p)==x['sha256'],'Source changed during migration; archive retained');p.unlink()
         event(s,'migration-archive',archive=aid,paths=[x['path'] for x in manifest])
-    return {'archive':aid,'files':len(manifest),'restore':'fl.py migrate restore '+aid}
+    return {'archive':aid,'files':len(manifest),'restore':'axonloop.py migrate restore '+aid}
 
 def restore(aid):
     require(len(aid)==32 and all(c in '0123456789abcdef' for c in aid),'Invalid archive ID')

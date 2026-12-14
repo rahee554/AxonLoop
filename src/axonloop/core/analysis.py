@@ -55,7 +55,7 @@ def estimate(s, ids=None):
 
 
 def critical_path(s):
-    from insights import critical_path as cp
+    from axonloop.core.insights import critical_path as cp
     hpp, _ = hours_per_point(s)
     ids = cp(s['tasks'])
     rows = [{'id': i, 'title': s['tasks'][i]['title'], 'status': s['tasks'][i]['status'], 'points': points(s['tasks'][i])} for i in ids]
@@ -106,7 +106,7 @@ def bottlenecks(s):
 
 
 def risks(s, policy=None):
-    from insights import compute
+    from axonloop.core.insights import compute
     ins = compute(s, policy or {}); ts = s['tasks']; out = []
     add = lambda level, kind, detail, tasks=(): out.append({'level': level, 'kind': kind, 'detail': detail, 'tasks': list(tasks)[:10]})
     hi = [t['id'] for t in ts.values() if t['status'] in OPEN and t.get('risk') in ('high', 'critical')]
@@ -138,7 +138,7 @@ def risks(s, policy=None):
 
 
 def review_backlog(s, policy=None):
-    quorum = (policy or {}).get('review_quorum', {'normal': 1, 'high': 5, 'critical': 8}); now = time.time(); rows = []
+    quorum = (policy or {}).get('review_quorum', {'low': 0, 'normal': 1, 'high': 2, 'critical': 3}); now = time.time(); rows = []
     for t in s['tasks'].values():
         if t['status'] != 'review':
             continue
@@ -161,7 +161,7 @@ def drift(s, root, policy=None):
     if nocommit:
         out.append({'kind': 'done-without-commit', 'detail': f'{len(nocommit)} done task(s) have no recorded commit.', 'tasks': nocommit[:20]})
     try:
-        from quality_gate import digest
+        from axonloop.core.quality_gate import digest
         stale = []
         for x in s['tests'].values():
             if x['runs'] and x['runs'][-1].get('fingerprint') != digest(x['paths']):
@@ -180,7 +180,7 @@ def drift(s, root, policy=None):
              and not any(o in ('.', '*') or p.casefold() == o or p.casefold().startswith(o + '/') or o.startswith(p.casefold().rstrip('/') + '/') for o in owned)]
     if stray:
         out.append({'kind': 'changes-outside-plan', 'detail': f'{len(stray)} changed file(s) belong to no open task.', 'files': stray[:30]})
-    from insights import compute
+    from axonloop.core.insights import compute
     for x in compute(s, policy or {})['stale']:
         out.append({'kind': 'stale-' + x['status'], 'detail': f"{x['id']} has been {x['status']} for {x['hours']}h.", 'tasks': [x['id']]})
     return out
@@ -188,7 +188,7 @@ def drift(s, root, policy=None):
 
 def suggest_priorities(s):
     """Priority 0..100 per open task from what it unblocks, the critical path and risk. Returns {id: {old, new, why}} for changes only."""
-    from insights import critical_path as cp
+    from axonloop.core.insights import critical_path as cp
     ts = s['tasks']; crit = set(cp(ts)); unblocks = {}
     for t in ts.values():
         if t['status'] in OPEN:
@@ -216,7 +216,7 @@ def suggest_priorities(s):
 
 
 def report(s, root, policy=None):
-    from insights import compute
+    from axonloop.core.insights import compute
     ins = compute(s, policy or {}); c = {k: sum(t['status'] == k for t in s['tasks'].values()) for k in ('planned', 'running', 'review', 'blocked', 'done', 'cancelled')}
     f = forecast(s); rk = risks(s, policy)[:5]; v = velocity(s)
     lines = [f"# {s['project'].get('name', 'Project')} status", '',

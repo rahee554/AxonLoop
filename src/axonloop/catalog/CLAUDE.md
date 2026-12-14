@@ -3,7 +3,7 @@
 @../AGENTS.md
 
 ## Claude Code specifics
-- **First:** `/project-setup` until `python .axonloop/fl.py project-setup complete` succeeds. Never skip a step.
+- **First:** `/project-setup` until `python .axonloop/axonloop.py project-setup complete` succeeds. Never skip a step.
 - **Skills are slash commands:** `/project-setup`, `/project-analyze`, `/project-update`, `/project-agents`, `/axonloop-audit` (repair an existing install), `/project-decide` (autopilot decisions; the decision-supervisor agent), `/project-onboard`, `/project-run`, `/project-status`, `/project-migrate`, `/environment-setup`, `/project-testing`, `/project-architect`, `/project-ponytail`, `/project-docs`, `/project-skill-scout`.
 - **Model choice:**
   - Coordinator: the main session (Opus).

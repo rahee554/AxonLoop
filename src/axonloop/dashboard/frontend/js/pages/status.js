@@ -19,8 +19,8 @@ function mcpCard(m) {
     p && !p.ok ? ['Error', h('span', { class: 'mono-wrap small' }, p.error || 'no reply')] : null,
   ])];
   if (!m.registered) body.push(h('div', { class: 'stack-s' }, h('p', { class: 'muted small' }, 'Register it by updating the project (or run doctor, which can fix it):'),
-    code('python .axonloop/fl.py update apply', { label: 'Copy command' })));
-  return card('MCP server', h('div', { class: 'stack' }, body), { sub: 'Lets agents call plan, organize, fix, analyze and search tools directly (python .axonloop/fl.py mcp).' });
+    code('python .axonloop/axonloop.py update apply', { label: 'Copy command' })));
+  return card('MCP server', h('div', { class: 'stack' }, body), { sub: 'Lets agents call plan, organize, fix, analyze and search tools directly (python .axonloop/axonloop.py mcp).' });
 }
 
 function claudeCard(c) {
@@ -30,7 +30,7 @@ function claudeCard(c) {
     ['Hooks installed', flag(c.hooks, 'Yes', 'Missing')],
     ['Agents and skills', `${c.agents} agents · ${c.skills} skills`],
     ['Settings mode', h('span', { class: 'row gap-xs wrap' }, h('span', { class: ['pill', c.settings_mode === 'autonomous' && 'pill-auto'] }, c.settings_mode),
-      c.settings_match ? null : h('span', { class: 'pill pill-warn', title: `Policy says ${c.policy_mode}; run fl.py configure --apply` }, `policy is ${c.policy_mode}: regenerate`))],
+      c.settings_match ? null : h('span', { class: 'pill pill-warn', title: `Policy says ${c.policy_mode}; run axonloop.py configure --apply` }, `policy is ${c.policy_mode}: regenerate`))],
     ['Workspace trusted', trusted],
     ['MCP server approved', flag(c.mcp_enabled, 'Yes', 'Not yet', true)],
     ['Settings file', flag(c.settings_file, 'Present', 'Missing')],
@@ -58,6 +58,6 @@ export default function status(ctx) {
       card('Codex', dl([['CLI', d.codex.found ? h('span', { class: 'row gap-xs wrap' }, flag(true, 'Found'), d.codex.version ? h('span', { class: 'muted small' }, d.codex.version) : null) : flag(false, '', 'Not on PATH', true)],
         ['Contract', 'Reads AGENTS.md natively']]), { sub: 'Optional second runtime for unattended runs.' }),
       card('Engine and project', dl([['Engine version', d.engine.version], ['Project pin', d.engine.pinned || '—'],
-        ['Update available', upd ? h('span', { class: 'row gap-xs wrap' }, flag(true, d.engine.latest), h('code', {}, 'python .axonloop/fl.py update apply')) : h('span', { class: 'chip test-pass' }, 'Up to date')],
+        ['Update available', upd ? h('span', { class: 'row gap-xs wrap' }, flag(true, d.engine.latest), h('code', {}, 'python .axonloop/axonloop.py update apply')) : h('span', { class: 'chip test-pass' }, 'Up to date')],
         ['Runner state', r.running ? 'Running' : r.state || 'Idle'], r.reason ? ['Last reason', r.reason] : null, ['Python', d.python], ['Project root', h('code', { class: 'break' }, d.root)]]))));
 }

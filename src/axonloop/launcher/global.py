@@ -1,5 +1,5 @@
 """Machine-wide `axonloop` command (~/.axonloop/bin): inside a 0.6+ project it defers to the project's own
-.axonloop/fl.py (its pinned version); elsewhere it runs the engine named in engines/current.txt."""
+.axonloop/axonloop.py (its pinned version); elsewhere it runs the engine named in engines/current.txt."""
 import os, runpy, sys
 from pathlib import Path
 
@@ -38,8 +38,8 @@ def auto_update():
 
 def run():
     for d in (cwd, *cwd.parents):
-        fl = d / '.axonloop/fl.py'
-        if fl.is_file() and not os.environ.get('AXONLOOP_GLOBAL'):
+        fl = next((d / '.axonloop' / n for n in ('axonloop.py', 'fl.py') if (d / '.axonloop' / n).is_file()), None)
+        if fl and not os.environ.get('AXONLOOP_GLOBAL'):
             sys.argv[0] = str(fl)
             runpy.run_path(str(fl), run_name='__main__')
             raise SystemExit(0)

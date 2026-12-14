@@ -3,8 +3,8 @@
 This repo is the AxonLoop **engine**, not a project template. Engine code: `src/axonloop/` ([layout](docs/STRUCTURE.md)).
 
 ## Always
-1. Start with `python .axonloop/fl.py answer summary`. The plan is local and ignored. If `.axonloop/` is missing, run `axonloop.cmd install . --apply`.
-2. Change the plan only through `fl.py project`. Never open or edit any `plan.json`.
+1. Start with `python .axonloop/axonloop.py answer summary`. The plan is local and ignored. If `.axonloop/` is missing, run `axonloop.cmd install . --apply`.
+2. Change the plan only through `axonloop.py project`. Never open or edit any `plan.json`.
 3. Run tests: `python -m unittest discover -s tests`. For frontend changes, also run `node --check` on the changed JS.
 4. Release rule: every change batch bumps the patch version (0.7.x) in `src/axonloop/VERSION`, `pyproject.toml` and `CHANGELOG.md`.
 5. Before committing:

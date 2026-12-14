@@ -1,7 +1,7 @@
 """Triage reproducible findings into planned fix tasks and independently verify them."""
 import argparse,json,sys,uuid
 from pathlib import Path
-from project import read,transaction,event,require,task_from,now,load
+from axonloop.core.task_manager import read, transaction, event, require, task_from, now, load
 
 def record(s, *, title, evidence, tasks, source, severity='medium', run_id=None):
     require(severity in ('low','medium','high','critical'),'Invalid severity')
@@ -32,7 +32,7 @@ def verify(s,f,reviewer,evidence):
     if fix:require(s['tasks'][fix]['status']=='done','Fix task not done');owners.add(s['tasks'][fix]['owner'])
     require(reviewer not in owners,'Independent verifier required')
     if f['source'].startswith('test:'):
-        from quality import digest
+        from axonloop.scripts.quality import digest
         x=s['tests'][f['source'][5:]];require(x['runs'],'No run');r=x['runs'][-1];require(r['status']=='pass' and r['fingerprint']==digest(x['paths']) and r['at']>=f['created'],'Fresh passing rerun required')
         if fix:require(r['at']>=s['tasks'][fix]['updated'],'Rerun after fix completion')
         f['verification_run']=r.get('id')

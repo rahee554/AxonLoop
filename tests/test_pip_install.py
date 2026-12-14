@@ -1,4 +1,4 @@
-"""FL-061: `pip install <repo>` (git/clone only, no PyPI) into a clean venv, then `axonloop setup` and a project's fl.py work.
+"""FL-061: `pip install <repo>` (git/clone only, no PyPI) into a clean venv, then `axonloop setup` and a project's axonloop.py work.
 
 Offline: the repo is copied to a temp dir and installed with --no-build-isolation --no-deps, so setuptools must be importable by
 the interpreter running the tests (its folder is put on PYTHONPATH for the pip step). Otherwise the test is skipped.
@@ -57,7 +57,7 @@ class PipInstall(unittest.TestCase):
     def test_1_package_data_is_installed(self):
         pkg = Path(self.run_py('-I', '-c', 'import axonloop.cli as c; print(c.ENGINE)').stdout.strip())
         self.assertIn('site-packages', pkg.parts, str(pkg))
-        for rel in ('VERSION', 'cli.py', 'launcher/fl.py', 'launcher/global.py', 'dashboard/assets', 'dashboard/frontend',
+        for rel in ('VERSION', 'cli.py', 'launcher/axonloop.py', 'launcher/global.py', 'dashboard/assets', 'dashboard/frontend',
                     'integrations/claude/profiles', 'integrations/claude/hooks/lifecycle.py', 'templates', 'catalog/skills', 'catalog/agents'):
             self.assertTrue((pkg / rel).exists(), 'missing from the installed package: ' + rel)
         self.assertTrue(list((pkg / 'docs/protocols').glob('*.md')), 'protocols missing')
@@ -78,7 +78,7 @@ class PipInstall(unittest.TestCase):
         subprocess.run(['git', 'init', '-q', str(proj)], check=False, capture_output=True)
         r = subprocess.run([str(self.cli), 'install', str(proj), '--apply'], cwd=self.tmp, env=self.env, capture_output=True, text=True, timeout=180)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        fl = proj / '.axonloop/fl.py'
+        fl = proj / '.axonloop/axonloop.py'
         self.assertTrue(fl.is_file())
         # global engine copy in AXONLOOP_HOME
         s = self.run_py(fl, 'status', cwd=proj)
@@ -90,12 +90,12 @@ class PipInstall(unittest.TestCase):
 
     def test_3_launcher_falls_back_to_importable_package(self):
         proj = self.tmp / 'proj'
-        if not (proj / '.axonloop/fl.py').is_file():
+        if not (proj / '.axonloop/axonloop.py').is_file():
             self.skipTest('depends on test_2')
         shutil.rmtree(self.home / 'engines')  # no engine in AXONLOOP_HOME: the pip-installed package must be used
-        v = self.run_py(proj / '.axonloop/fl.py', 'version', cwd=proj)
+        v = self.run_py(proj / '.axonloop/axonloop.py', 'version', cwd=proj)
         self.assertIn('site-packages', Path(json.loads(v.stdout)['engine_path']).parts)
-        s = self.run_py(proj / '.axonloop/fl.py', 'status', cwd=proj)
+        s = self.run_py(proj / '.axonloop/axonloop.py', 'status', cwd=proj)
         self.assertTrue(s.stdout.strip(), s.stderr)
 
 

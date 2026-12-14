@@ -1,8 +1,8 @@
 """Run the project's AI work unattended: a supervisor starts headless agent sessions until the plan is finished.
 
-  fl.py runner start [--runtime claude|codex]   start the supervisor in the background (autonomous mode required)
-  fl.py runner stop                             stop the supervisor and its agent session
-  fl.py runner status                           running?, cycles, last exit, log tail
+  axonloop.py runner start [--runtime claude|codex]   start the supervisor in the background (autonomous mode required)
+  axonloop.py runner stop                             stop the supervisor and its agent session
+  axonloop.py runner status                           running?, cycles, last exit, log tail
 
 Each cycle runs one headless session (`claude -p` or `codex exec`) that follows AGENTS.md and project-run. The supervisor
 starts another cycle while ready or review work remains, and stops after two cycles without plan progress, when only
@@ -10,9 +10,8 @@ owner-blocked work is left, or when asked to stop. Logs: .axonloop/runtime/runne
 """
 import argparse, json, os, shutil, signal, subprocess, sys, time
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'core'))
-from project import ROOT, ENV, load, read
-import runnerchat
+from axonloop.core.task_manager import ROOT, ENV, load, read
+from axonloop.core import runnerchat
 from axonloop.paths import cli_argv, cli_env
 
 DIR = ROOT / '.axonloop/runtime/runner'
@@ -20,9 +19,9 @@ STATE = DIR / 'runner.json'
 STOP = DIR / 'stop'
 MAX_IDLE_CYCLES = 2
 PROMPT = ('You are the AxonLoop coordinator for this project. Read AGENTS.md and follow the project-run skill in autonomous mode. '
-          'Start with `python .axonloop/fl.py answer summary` and `python .axonloop/fl.py answer health`. Work through ready tasks and the review '
+          'Start with `python .axonloop/axonloop.py answer summary` and `python .axonloop/axonloop.py answer health`. Work through ready tasks and the review '
           'backlog with sub-agents within the quotas, with real tests and evidence. Keep every slot full: launch sub-agents in parallel '
-          '(several Agent calls in one message, run in the background), and each time one finishes run `python .axonloop/fl.py answer next` '
+          '(several Agent calls in one message, run in the background), and each time one finishes run `python .axonloop/axonloop.py answer next` '
           'and launch its batch until free_slots is 0. Running tasks left by an earlier session: resume them with a new sub-agent. '
           'Name each sub-agent `<TASK-ID> <short title>`. Work comes first: build and verify tasks before anything else. '
           'Never ask questions (the AskUserQuestion tool is disabled and nobody answers): decide and record a decision, '
@@ -125,7 +124,7 @@ def status():
     st['work'] = {'ready': r, 'review': v, 'running': n}
     st['mode'] = load(ENV).get('mode')
     try:
-        import runnersession
+        from axonloop.core import runnersession
         st['session'] = runnersession.info(DIR, alive, ROOT / '.axonloop')
     except Exception:
         st['session'] = {'alive': False, 'session_id': None, 'model': 'haiku'}
@@ -159,10 +158,10 @@ def start(runtime, focus=''):
     env = load(ENV)
     if env.get('mode') != 'autonomous':
         sys.exit('Unattended runs need autonomous mode, or every permission prompt would stall them: '
-                 'python .axonloop/fl.py autonomy request, grant, then fl.py configure --mode autonomous --apply')
+                 'python .axonloop/axonloop.py autonomy request, grant, then axonloop.py configure --mode autonomous --apply')
     if not read()['project'].get('onboarded'):
         sys.exit('Set up the project first (skill project-setup).')
-    import setup_gate
+    from axonloop.core import setup_gate
     if setup_gate.blocking():
         sys.exit(setup_gate.blocking())
     if alive(_read().get('supervisor_pid')):
@@ -192,7 +191,7 @@ def stop():
     return status()
 
 
-CONTINUE = ('Continue: run `python .axonloop/fl.py answer next`, launch the next batch of sub-agents and keep every slot full. '
+CONTINUE = ('Continue: run `python .axonloop/axonloop.py answer next`, launch the next batch of sub-agents and keep every slot full. '
             'End with a short report when nothing is left.')
 
 
@@ -207,7 +206,7 @@ def _autopilot():
     except Exception:
         pass
     try:
-        import autopilot
+        from axonloop.core import autopilot
         return autopilot.run('runner', in_runner=True)
     except Exception:
         return None
@@ -215,7 +214,7 @@ def _autopilot():
 
 def _supervisor_pending():
     try:
-        import autopilot
+        from axonloop.core import autopilot
         return [q['id'] for q in autopilot.pending_for_supervisor()]
     except Exception:
         return []
@@ -231,7 +230,7 @@ def _budget():
 
 def supervise_session(focus=''):
     """Claude: one persistent session. Owner messages from the inbox are written to its stdin; stop closes stdin gracefully."""
-    import runnersession as rs
+    from axonloop.core import runnersession as rs
     st = _read(); forge = ROOT / '.axonloop'
     resume = rs.read_session(DIR).get('session_id')
     msgs = runnerchat.pending(DIR)
@@ -258,7 +257,7 @@ def supervise_session(focus=''):
             spent = float((s.last_result or {}).get('total_cost_usd') or 0)
             st['cost_usd'] = round(spent, 2); st['cost_this_run_usd'] = round(max(0.0, spent - base), 2); _write(st)
             if budget and spent - base >= budget:
-                st.update(state='paused', reason=f'cost budget reached: ${spent - base:.2f} of ${budget:.2f} (runner.max_cost_usd); raise it or run `fl.py runner start` again'); break
+                st.update(state='paused', reason=f'cost budget reached: ${spent - base:.2f} of ${budget:.2f} (runner.max_cost_usd); raise it or run `axonloop.py runner start` again'); break
             _autopilot()
             r, v, _ = work_left(read())
             sup = _supervisor_pending()
@@ -332,7 +331,7 @@ def main():
     ap.add_argument('--bypass', choices=['on', 'off'], help='owner opt-in: unattended runs skip all permission prompts (saved in environment.json runner.bypass_permissions)')
     a = ap.parse_args()
     if a.bypass:
-        from project import atomic
+        from axonloop.core.task_manager import atomic
         env = load(ENV); env.setdefault('runner', {})['bypass_permissions'] = a.bypass == 'on'; atomic(ENV, env)
     if a.cmd == 'supervise':
         return supervise(a.runtime, a.focus)

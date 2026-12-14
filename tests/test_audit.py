@@ -26,13 +26,13 @@ class Audit(unittest.TestCase):
         return json.loads(self.fl('project', 'audit').stdout)
 
     def test_clean_plan_reports_nothing_wrong(self):
-        before = (self.root / '.axonloop/project/plan.json').read_text(encoding='utf-8')
+        before = support.plan_text(self.root)
         a = self.audit()
         self.assertEqual(a['done'], 0)
         self.assertEqual(a['completed_more_than_once'], [])
         self.assertEqual(a['done_without_completion_event'], [])
         self.assertEqual(a['reopened_then_done'], [])
-        self.assertEqual((self.root / '.axonloop/project/plan.json').read_text(encoding='utf-8'), before, 'audit must not write the plan')
+        self.assertEqual(support.plan_text(self.root), before, 'audit must not write the plan')
 
     def test_detects_double_completion_in_archive(self):
         hist = self.root / '.axonloop/project/history'; hist.mkdir(parents=True, exist_ok=True)

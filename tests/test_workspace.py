@@ -4,14 +4,13 @@ Every test builds its own fake ~/.claude in a temp folder (AXONLOOP_CLAUDE_DIR),
 are never read and nothing is written outside the temp folder.
 """
 import sys
-import io, json, os, shutil, socket, sys, tempfile, threading, time, unittest
+import io, json, os, shutil, socket, tempfile, threading, time, unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
-sys.path.insert(0, str(ROOT / 'src' / 'axonloop' / 'dashboard'))
-import workspace  # noqa: E402
-import wsproto  # noqa: E402
+from axonloop.dashboard import workspace  # noqa: E402
+from axonloop.dashboard import wsproto  # noqa: E402
 
 SID = '11111111-2222-3333-4444-555555555555'
 AID_LIVE = 'aaaaaaa1'
@@ -141,7 +140,7 @@ class WorkspaceTest(unittest.TestCase):
     def test_axonloop_summary_runs_only_for_registered_projects(self):
         root = self.tmp / 'fl-proj'
         (root / '.axonloop').mkdir(parents=True)
-        (root / '.axonloop' / 'fl.py').write_text(
+        (root / '.axonloop' / 'axonloop.py').write_text(
             'import json\nprint(json.dumps({"counts": {"done": 1, "running": 2, "blocked": 0, "review": 0}, "ready": 3}))\n', encoding='utf8')
         real = workspace.AXONLOOP_PROJECTS
         workspace.AXONLOOP_PROJECTS = lambda: [{'id': 'fl:stub', 'name': 'stub', 'path': str(root), 'source': 'axonloop'}]

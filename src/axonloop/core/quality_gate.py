@@ -1,7 +1,7 @@
 """Task test registry, real execution, scoped snapshots, commits and log retention."""
-import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time, uuid
+import argparse, hashlib, json, os, re, shutil, subprocess, sys, time, uuid
 from pathlib import Path
-from project import ROOT,P,ENV,read,transaction,event,require,load,atomic,now,ID
+from axonloop.core.task_manager import ROOT, P, ENV, read, transaction, event, require, load, now, ID
 LOG=P/'logs'; BACK=P/'backups'
 def git(*args):
     p=subprocess.run(['git',*args],cwd=ROOT,capture_output=True,text=True,check=False)
@@ -23,7 +23,9 @@ def digest(paths):
 def assert_test_gate(s,t):
     require(not any(t['id'] in f['tasks'] and f['status'] not in ('verified','dismissed') for f in s['findings'].values()),'Unresolved findings require triage/verification')
     tests=[x for x in s['tests'].values() if t['id'] in x['tasks'] and x['required']]
-    if load(ENV)['testing']['require_registered_test']:require(tests,'No required test registered')
+    # A registered test is required where a mistake costs something (testing.test_risks, default normal and up); a low-risk task needs one only if it has one.
+    tcfg=load(ENV)['testing']
+    if tcfg['require_registered_test'] and t.get('risk','normal') in tcfg.get('test_risks',['low','normal','high','critical']):require(tests,'No required test registered')
     for x in tests:
         require(x['runs'] and x['runs'][-1]['status']=='pass','Required test not passing: '+x['id'])
         run=x['runs'][-1];require(run['fingerprint']==digest(x['paths']),'Test stale: '+x['id'])
@@ -92,8 +94,8 @@ def run_test(testid):
     with transaction() as s:
         s['tests'][testid]['runs'].append(run);event(s,'test-run',test=testid,status=status,run=run['id'])
         if status!='pass':
-            import lessons;lessons.capture(f"Test {testid} {status} (exit {rc}); see log {name}",'testing',tags='test,'+testid.lower(),task=x['tasks'][0],kind='failed',confidence=0.4,days=45)
-            from findings import record
+            from axonloop.core import lessons;lessons.capture(f"Test {testid} {status} (exit {rc}); see log {name}",'testing',tags='test,'+testid.lower(),task=x['tasks'][0],kind='failed',confidence=0.4,days=45)
+            from axonloop.scripts.findings import record
             record(s,title='Test did not pass: '+testid,evidence=f'{status}; exit={rc}; log={name}',tasks=x['tasks'],source='test:'+testid,severity='medium',run_id=run['id'])
     return run
 
@@ -119,7 +121,7 @@ def commit(ids,message):
             if b['task']==k and b['status']=='retained':paths.extend(z['path'] for z in b['files'])
     paths=sorted(set(paths));require(paths,'No scoped backup manifests; explicit changed-file snapshot required');[scoped(p) for p in paths]
     require(not git('diff','--cached','--name-only'),'Existing staged changes; coordinator must preserve them')
-    from maintenance import run as maintain
+    from axonloop.scripts.maintenance import run as maintain
     if policy['maintenance']['before_commit']:maintain(force=True,precommit=True,protect=paths)
     # Add only existing paths or tracked deletions. Missing never-created files are excluded.
     paths=[p for p in paths if scoped(p).exists() or subprocess.run(['git','ls-files','--error-unmatch','--',p],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0]

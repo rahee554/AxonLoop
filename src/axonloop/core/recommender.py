@@ -1,7 +1,7 @@
 """Recommender: looks at the plan and says what to do next on the owner's behalf, with the exact command.
 
 It focuses on dependency clearance and unblockers, not on reviews (reviews are due last: work built on a task in review
-goes ahead). `recommend()` only reads. `apply()` runs the safe ones through `fl.py project` so each is validated and logged.
+goes ahead). `recommend()` only reads. `apply()` runs the safe ones through `axonloop.py project` so each is validated and logged.
 
 Kinds: answer (open question that has a recommended option), unblock (every blocker cleared), recover (running task with no
 live session), heal (failed review parked in review), clear-first (the open task that unblocks the most work),
@@ -38,8 +38,25 @@ def _dependents(ts):
     return out
 
 
+def _meets_bar(s, t):
+    """True when `project complete` would accept this task now."""
+    from axonloop.core.task_manager import quorum, load, ENV
+    from axonloop.core.quality_gate import assert_test_gate
+    ts = s['tasks']
+    latest = {r['reviewer']: r for r in t.get('reviews', [])}
+    if len(latest) < quorum(load(ENV), t.get('risk', 'normal')) or any(r['verdict'] != 'pass' for r in latest.values()):
+        return False
+    if any(ts.get(d, {}).get('status') != 'done' for d in t.get('deps', [])):
+        return False
+    try:
+        assert_test_gate(s, t)
+    except ValueError:
+        return False
+    return True
+
+
 def recommend(s, runner_alive=False):
-    from autopilot import _clearable
+    from axonloop.core.autopilot import _clearable
     ts = s['tasks']; recs = []
     for q in sorted((q for q in s.get('questions', {}).values() if q.get('status') == 'open'), key=lambda q: q['id']):
         if q.get('recommended') is not None:
@@ -63,6 +80,11 @@ def recommend(s, runner_alive=False):
         elif t['status'] == 'running' and not runner_alive and _age_h(t.get('started_at')) > STALE_HOURS:
             recs.append({'kind': 'recover', 'id': t['id'], 'safe': True, 'why': f"Running for {_age_h(t.get('started_at')):.0f} h with no live session.",
                          'argv': ['project', 'recover', t['id'], 'recommender: stale lease, no live session']})
+    # finished work is completed, not left waiting: reviews done, dependencies done, tests passing (ROADMAP R-47)
+    for t in ts.values():
+        if t['status'] == 'review' and t.get('evidence') and _meets_bar(s, t):
+            recs.append({'kind': 'complete', 'id': t['id'], 'safe': True, 'why': f"Evidence, review quorum, dependencies and tests are all satisfied ({t.get('risk', 'normal')} risk).",
+                         'argv': ['project', 'complete', t['id']]})
     if any(t['status'] == 'review' and any(r['verdict'] == 'fail' for r in {r['reviewer']: r for r in t['reviews']}.values()) for t in ts.values()):
         recs.append({'kind': 'heal', 'safe': True, 'why': 'A failed review is parked in review: send it back for rework.', 'argv': ['project', 'heal']})
     # dependency clearance: the open task that frees the most waiting work, first
@@ -79,7 +101,7 @@ def recommend(s, runner_alive=False):
 
 
 def apply(recs):
-    from autopilot import _cli
+    from axonloop.core.autopilot import _cli
     done, errors = [], []
     for r in recs:
         if r.get('safe') and r.get('argv'):

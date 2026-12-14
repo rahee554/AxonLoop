@@ -2,7 +2,7 @@
 import argparse,json,sys,time,uuid
 from pathlib import Path
 from urllib.parse import urlparse
-from project import ROOT,P,atomic,now,require
+from axonloop.core.task_manager import ROOT, P, atomic, now, require
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('spec',help='JSON spec, see templates/browser.json');a=p.parse_args();spec=json.loads(Path(a.spec).read_text());url=spec['url'];u=urlparse(url);require(u.scheme in ('http','https') and u.hostname in ('localhost','127.0.0.1','::1'),'Only local test URLs permitted');from playwright.sync_api import sync_playwright
 id=uuid.uuid4().hex;out=P/'artifacts'/'browser'/id;out.mkdir(parents=True);result={'at':now(),'id':id,'status':'pass','checks':[],'screenshots':[]};start=time.monotonic()
 with sync_playwright() as pw:

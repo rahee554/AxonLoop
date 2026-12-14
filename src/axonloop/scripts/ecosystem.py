@@ -12,11 +12,9 @@
 Only public package names and scope keywords are sent to crates.io, npm, PyPI, Packagist and GitHub search. The one cache
 file is .axonloop/runtime/ecosystem.json (ignored by git, under 60 KB). Nothing is written to the project folder.
 """
-import json, re, subprocess, sys
-from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'core'))
+import json, subprocess, sys
 from axonloop.paths import ROOT, cli_argv, cli_env
-import ecolib as eco
+from axonloop.core import ecolib as eco
 
 
 def _scope():
@@ -48,7 +46,7 @@ def main():
         lang = (det.get('languages') or [{}])[0].get('name')
         scope = _scope()
         if not scope:
-            sys.exit('No project scope found. Set it with `fl.py project profile` first; research searches by the words in it.')
+            sys.exit('No project scope found. Set it with `axonloop.py project profile` first; research searches by the words in it.')
         print(json.dumps(eco.research(ROOT, scope, lang, _own_repo(), top=max(3, min(top, 20))), indent=2))
     elif cmd == 'search':
         text = ' '.join(a[1:]).strip()
@@ -62,7 +60,7 @@ def main():
         det = eco.detect(ROOT)
         rules = eco.permission_rules(det)
         if '--apply' in a:
-            import perms
+            from axonloop.core import perms
             perms.add_rules(ROOT, 'allow', rules)
             r = subprocess.run(cli_argv('configure', '--apply'), cwd=ROOT, env=cli_env(), capture_output=True, text=True, timeout=180)
             if r.returncode:

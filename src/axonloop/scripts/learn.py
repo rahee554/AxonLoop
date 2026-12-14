@@ -1,21 +1,20 @@
 """Lessons learned: short, deduplicated entries with a required category, confidence and expiry, fed to agents at claim time.
 
-fl.py learn add "text" --category errors [--tags rust,build] [--kind worked|failed|convention] [--task ID] [--confidence 0.7] [--days 90]
-fl.py learn list [--category C] [--tags a,b] [--limit 5]     top-N relevant, highest confidence first (cheap: for claim time)
-fl.py learn summary [--refresh]                              per-category counts, 1-3 summary lines and trend (cached)
-fl.py learn distill [--category C] [--min 2]                 repeated lessons per category: candidates for skill/agent/AGENTS.md upgrades
-fl.py learn prune [--apply]                                  expired or low-confidence entries
-fl.py learn confirm ID | refute ID | delete ID
+axonloop.py learn add "text" --category errors [--tags rust,build] [--kind worked|failed|convention] [--task ID] [--confidence 0.7] [--days 90]
+axonloop.py learn list [--category C] [--tags a,b] [--limit 5]     top-N relevant, highest confidence first (cheap: for claim time)
+axonloop.py learn summary [--refresh]                              per-category counts, 1-3 summary lines and trend (cached)
+axonloop.py learn distill [--category C] [--min 2]                 repeated lessons per category: candidates for skill/agent/AGENTS.md upgrades
+axonloop.py learn prune [--apply]                                  expired or low-confidence entries
+axonloop.py learn confirm ID | refute ID | delete ID
 
 Categories: workflow, owner-style, project, structure, errors, testing, performance, tooling.
 """
 import argparse, json, sys
-sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[1] / 'core'))
-import lessons as L
+from axonloop.core import lessons as L
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog='fl.py learn')
+    ap = argparse.ArgumentParser(prog='axonloop.py learn')
     ap.add_argument('cmd', choices=['add', 'list', 'summary', 'distill', 'prune', 'confirm', 'refute', 'delete'])
     ap.add_argument('arg', nargs='?')
     ap.add_argument('--category', choices=list(L.CATEGORIES)); ap.add_argument('--tags', default='')

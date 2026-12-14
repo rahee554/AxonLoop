@@ -2,10 +2,14 @@
 """Project OS: standard-library JSON store, transactional task/lease operations."""
 import argparse, contextlib, datetime, json, os, re, secrets, sys, tempfile, time
 from pathlib import Path
-from axonloop.paths import ROOT, P, ENGINE
-STATE = P / 'project' / 'plan.json'; ENV = P / 'config/environment.json'
+from axonloop.paths import ROOT, P
+from axonloop.core import planstore
+PLAN_DIR = P / 'project'  # holds plan.db (SQLite, see core/planstore.py); an old plan.json there is imported once
+STATE = PLAN_DIR / 'plan.json'; ENV = P / 'config/environment.json'
 ID = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$')
 MODELS = ('haiku','sonnet','opus')
+RISKS = ('low','normal','high','critical')  # review and test rigor follow risk (ROADMAP R-47); low needs no reviewer
+DEFAULT_QUORUM = {'low':0,'normal':1,'high':2,'critical':3}
 STATUSES = ('planned','running','blocked','review','done','cancelled')
 MAX_REWORK = 3  # failed review rounds before a task waits for the owner
 
@@ -29,22 +33,30 @@ class Refusal(ValueError):
     def __init__(self,msg,next_action):super().__init__(msg);self.next_action=next_action
 def refuse(ok,msg,do,tasks):
     if not ok: raise Refusal(msg,{'do':do,'tasks':list(tasks)})
+def quorum(env,risk):
+    """Reviewers a task of this risk needs before it can complete (the project's setting, else the default)."""
+    return int((env.get('review_quorum') or {}).get(risk,DEFAULT_QUORUM.get(risk,1)))
 def review_queue(s):
     """Review task IDs, oldest submission first."""
     return [t['id'] for t in sorted((t for t in s['tasks'].values() if t['status']=='review'),key=lambda t:(t.get('submitted_at') or t.get('updated') or '',t['id']))]
 
 def initial(): return {'version':1,'revision':0,'project':{'name':'Unconfigured project','scope':'','stack':[],'onboarded':False},'tasks':{},'events':[],'decisions':[],'questions':{},'tests':{},'commits':[],'backups':{},'findings':{}}
 def read():
-    s=load(STATE) if STATE.exists() else initial()
-    for key in ('tests','commits','backups','findings','questions'):s.setdefault(key,initial()[key])
+    c=planstore.open_db(PLAN_DIR)
+    if c is None:s=initial()
+    else:
+        try:
+            c.execute('BEGIN');s,_=planstore.load(c);c.execute('COMMIT')
+        finally:c.close()
+    for key,val in initial().items():s.setdefault(key,val)
     for t in s['tasks'].values():t.setdefault('priority',50)
     return s
 def archived_events():
     """Events pruned from the plan (see event()) are kept as JSON lines in project/history."""
     out = []
-    for f in sorted((P / 'project/history').glob('events-*.jsonl')):
+    for f in sorted((P / 'project/history').glob('events-*.jsonl')):  # archives written before the plan moved to SQLite
         out += [json.loads(l) for l in f.read_text(encoding='utf-8').splitlines() if l.strip()]
-    return out
+    return out + planstore.archived_events(PLAN_DIR)
 
 def audit(s):
     """Read-only check of done tasks against the event log (live plus archive). Nothing is changed."""
@@ -67,27 +79,29 @@ def audit(s):
 
 @contextlib.contextmanager
 def transaction():
-    # SQLite serializes writers and releases the lock automatically on process exit.
-    import sqlite3
-    db=P/'runtime/plan-lock.db';db.parent.mkdir(parents=True,exist_ok=True)
-    conn=sqlite3.connect(db,timeout=15,isolation_level=None)
+    """Read-modify-write of the plan. BEGIN IMMEDIATE on plan.db is the lock: one writer at a time, released on process exit,
+    nothing half-written after a crash. Only rows that changed are written; a transaction that changes nothing writes nothing."""
+    c=planstore.open_db(PLAN_DIR,create=True,initial=initial())
     try:
-        conn.execute('BEGIN IMMEDIATE')
-        s=read();before=json.dumps(s,sort_keys=True);yield s
-        if json.dumps(s,sort_keys=True)!=before:validate(s);s['revision']+=1;atomic(STATE,s)  # no-op transactions leave the file untouched
-        conn.commit()
-    finally:conn.close()
+        c.execute('BEGIN IMMEDIATE')
+        try:
+            s,snap=planstore.load(c)
+            for key,val in initial().items():s.setdefault(key,val)
+            for tk in s['tasks'].values():tk.setdefault('priority',50)
+            yield s
+            ops=planstore.diff(s,snap)
+            if ops:
+                validate(s);s['revision']+=1
+                ops.append(('INSERT INTO meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',('revision',planstore.ser(s['revision']))))
+                for op in ops:c.execute(*op)
+            c.execute('COMMIT')
+        except BaseException:
+            c.execute('ROLLBACK');raise
+    finally:c.close()
 
-MAX_EVENTS=400
 def event(s,action,task=None,**details):
+    """Append to the event log. The log lives in the events table: older events leave the loaded plan on their own (planstore.EVENT_WINDOW)."""
     s['events'].append(dict(at=now(),action=action,task=task,**details))
-    if len(s['events'])>MAX_EVENTS:
-        # Keep the plan small enough to load cheaply: archive older events as JSON lines.
-        old=s['events'][:-MAX_EVENTS//2]; s['events']=s['events'][-MAX_EVENTS//2:]
-        hist=P/'project/history'; hist.mkdir(parents=True,exist_ok=True)
-        with open(hist/f"events-{old[0]['at'][:7]}.jsonl",'a',encoding='utf-8') as f:
-            for e in old:f.write(json.dumps(e,ensure_ascii=False)+chr(10))
-        s['events_archived']=s.get('events_archived',0)+len(old)
 
 BLOCK_KINDS=('dependency','owner-decision','credentials','capacity','external')
 def norm_title(t):return ' '.join(re.sub(r'[^a-z0-9]+',' ',t.casefold()).split())
@@ -118,7 +132,7 @@ def validate(s):
 def task_from(x):
     require(isinstance(x,dict),'Task must be an object'); k=x['id']; require(isinstance(k,str) and ID.fullmatch(k),'Invalid ID')
     require(isinstance(x.get('title'),str) and x['title'].strip(),'Title required')
-    require(x.get('risk','normal') in ('normal','high','critical'),'Invalid risk')
+    require(x.get('risk','normal') in RISKS,'Invalid risk (low, normal, high or critical)')
     require(x.get('model','sonnet') in MODELS,'Invalid model')
     for field in ('deps','acceptance','files'):
         require(isinstance(x.get(field,[]),list) and all(isinstance(z,str) and z.strip() for z in x.get(field,[])),field+' must be a string array')
@@ -154,7 +168,7 @@ def brief(s,t):return {k:t[k] for k in ('id','title','phase','model','risk','sta
 SELF_FIXABLE=('dependency','capacity')
 def next_work(s,policy=None,limit=10,now_ts=None):
     """One prioritized queue of work an agent can start without the owner, each item with a reason, plus a parallel batch size within the quotas."""
-    from insights import DEFAULTS,critical_path,_age_hours
+    from axonloop.core.insights import DEFAULTS, critical_path, _age_hours
     policy=policy if policy is not None else load(ENV);hc={**DEFAULTS,**(policy.get('health') or {})};lim=policy['limits']
     now_ts=now_ts or time.time();ts=s['tasks'];run=active(s);rq=review_queue(s);cap=hc['max_review_backlog']
     over=hc.get('enforce_review_limit',True) and len(rq)>cap;urgent_h=hc.get('review_first_hours',24);items=[]
@@ -214,11 +228,17 @@ def main():
         a=sub.add_parser(n)
         for x in args:a.add_argument(x)
         return a
-    cmd('priority','id','value');cmd('heal');cmd('status');cmd('audit');cmd('ready');cmd('scan');cmd('validate');ls=cmd('list');ls.add_argument('--status',help='comma-separated statuses');ls.add_argument('--limit',type=int);ls.add_argument('--brief',action='store_true');ls.add_argument('--owner');cmd('show','id');cmd('onboard','file');cmd('import','file');mi=cmd('migrate-import','file');mi.add_argument('--approved',action='store_true');q=cmd('ask','question');q.add_argument('--option',action='append',help='repeat for each option');q.add_argument('--recommend',type=int,help='index of the recommended option');q.add_argument('--task',help='comma-separated task IDs waiting on it');q.add_argument('--context',help='why it matters, trade-offs');q.add_argument('--by',default='agent')
+    ex=cmd('export');ex.add_argument('--format',choices=('json','md'),default='json');ex.add_argument('--out',help='write to this file instead of printing')
+    cmd('priority','id','value');cmd('heal');cmd('status');cmd('audit');cmd('ready');cmd('scan');cmd('validate');ls=cmd('list');ls.add_argument('--status',help='comma-separated statuses');ls.add_argument('--limit',type=int);ls.add_argument('--brief',action='store_true');ls.add_argument('--owner');cmd('show','id');cmd('onboard','file');cmd('import','file');mi=cmd('migrate-import','file');mi.add_argument('--approved',action='store_true');q=cmd('ask','question');q.add_argument('--option',action='append',help='repeat for each option');q.add_argument('--recommend',type=int,help='index of the recommended option');q.add_argument('--task',help='comma-separated task IDs waiting on it');q.add_argument('--context',help='why it matters, trade-offs');q.add_argument('--by',default='agent');q.add_argument('--owner-only',action='store_true',help='only the owner can answer: money, credentials, legal, production impact')
     an=cmd('answer','id');an.add_argument('--choice',type=int);an.add_argument('--recommended',action='store_true',help='record the recommended option');an.add_argument('--text');an.add_argument('--by',default='owner');cmd('withdraw','id','reason')
     dc=cmd('decision','text');dc.add_argument('--task',help='comma-separated task IDs it answers');dc.add_argument('--by',default='agent',help='owner or agent');dc.add_argument('--topic');cmd('claim','id','owner');cmd('release','id','lease','reason');cmd('submit','id','lease','evidence');cmd('review','id','reviewer','verdict','evidence');cmd('complete','id');b=cmd('block','id','lease','reason');b.add_argument('--kind',choices=BLOCK_KINDS,default='dependency');b.add_argument('--fix',help='existing task that resolves a dependency block');cmd('unblock','id','reason');cmd('recover','id','reason');cmd('attach-dep','id','dependency');cmd('reopen','id','reason');cmd('cancel','id','reason');cmd('rephase','id','phase');cmd('assign','id','model');cmd('split','id','file');cmd('merge','keep','drop');sp=cmd('supersede','id','keep');sp.add_argument('--reason',default='superseded');cmd('followup','id','text');cmd('priorities','file')
     a=p.parse_args(); c=a.cmd
     if c=='scan':result=scan()
+    elif c=='export':
+        s=read();text=planstore.export_json(s) if a.format=='json' else planstore.export_markdown(s)
+        if a.out:Path(a.out).write_text(text,encoding='utf-8');print(json.dumps({'ok':True,'file':a.out,'format':a.format,'tasks':len(s['tasks'])}))
+        else:sys.stdout.write(text)
+        return 0
     elif c in ('status','ready','list','show','validate','audit'):
         s=read();validate(s)
         if c=='status':result=stats(s)
@@ -292,7 +312,7 @@ def main():
                 require(2<=len(opts)<=4,'Give 2 to 4 --option choices (the dashboard always adds "Other" for a free-text answer)');require(a.recommend is not None and 0<=a.recommend<len(opts),'--recommend must index one of the options')
                 qs=s['questions'];qid=f"Q-{len(qs)+1:04d}"
                 qs[qid]={'id':qid,'question':a.question.strip()[:2000],'options':[o[:500] for o in opts],'recommended':a.recommend,'context':(a.context or '')[:4000],
-                         'tasks':tids,'asked_by':a.by,'asked_at':now(),'status':'open'}
+                         'tasks':tids,'asked_by':a.by,'asked_at':now(),'status':'open',**({'owner_only':True} if a.owner_only else {})}
                 event(s,'question',tasks=tids,question=qid);result['question']=qs[qid]
             elif c=='answer':
                 q=s['questions'].get(a.id);require(q,'Unknown question');require(q['status']=='open','Question already '+q['status'])
@@ -303,9 +323,10 @@ def main():
                 require(chosen or len(text)>=2,'Choose an option or write an answer')
                 answer=(chosen or '')+(('; ' if chosen else '')+text if text else '')
                 q.update(status='answered',answer={'choice':a.choice,'text':text,'value':answer,'at':now(),'by':a.by})
-                s['decisions'].append({'at':now(),'text':f"{q['question']} Answer: {answer}",'by':a.by,'tasks':q['tasks'],'question':q['id']})
+                s['decisions'].append({'at':now(),'text':f"{q['question']} Answer: {answer}",'by':a.by,'tasks':q['tasks'],'question':q['id'],
+                    **({'intent_cited':bool(re.search(r'\bintent\b',text,re.I))} if a.by=='supervisor' else {})})  # advisory: supervisor decisions say which intent they used
                 if a.by=='owner':
-                    import lessons;lessons.capture(f"Owner answered '{q['question'][:120]}': {answer[:150]}",'owner-style',tags='owner,answer',confidence=0.6,days=365)
+                    from axonloop.core import lessons;lessons.capture(f"Owner answered '{q['question'][:120]}': {answer[:150]}",'owner-style',tags='owner,answer',confidence=0.6,days=365)
                 unblocked=[]
                 for tid in q['tasks']:
                     tk=ts[tid]
@@ -324,7 +345,7 @@ def main():
                 if a.topic:d['topic']=a.topic[:200]
                 s['decisions'].append(d);event(s,c,by=a.by,tasks=tids);result['decision']=d
                 if a.by=='owner':
-                    import lessons;lessons.capture('Owner decision: '+a.text[:270],'owner-style',tags='owner,decision',confidence=0.6,days=365)
+                    from axonloop.core import lessons;lessons.capture('Owner decision: '+a.text[:270],'owner-style',tags='owner,decision',confidence=0.6,days=365)
             elif c=='priorities':
                 m=load(Path(a.file));require(isinstance(m,dict) and m,'Give a JSON object of task ID to priority')
                 for k,v in m.items():
@@ -373,7 +394,7 @@ def main():
                 if c=='priority':
                     priority=int(a.value);require(0<=priority<=100,'Priority must be 0..100');t['priority']=priority
                 elif c=='claim':
-                    import setup_gate;gate=setup_gate.blocking();require(not gate,gate or '')  # no work before setup completes
+                    from axonloop.core import setup_gate;gate=setup_gate.blocking();require(not gate,gate or '')  # no work before setup completes
                     open_deps=[d for d in t['deps'] if ts[d]['status'] not in dep_states()]
                     refuse(status!='planned' or not open_deps,'Task not ready: unfinished dependencies','work-dependencies',open_deps)
                     require(ready(s,t),'Task not ready');rq=review_queue(s);backlog=len(rq);hc=load(ENV).get('health',{});cap=hc.get('max_review_backlog',10)
@@ -405,14 +426,14 @@ def main():
                             t['blockers'].append({'at':now(),'reason':f'Failed review {t["rework"]} times; the owner decides: change the acceptance, split the task or cancel it. Last finding: '+a.evidence[:300],'kind':'owner-decision','fix':None,'resolved':False});t['status']='blocked'
                         else:t.update(status='planned',owner=None,lease=None)
                 elif c=='complete':
-                    require(status=='review' and t['evidence'],'Submit evidence first');latest={r['reviewer']:r for r in t['reviews']};needed=load(ENV)['review_quorum'][t['risk']];require(len(latest)>=needed and all(r['verdict']=='pass' for r in latest.values()),'Review quorum not met or failed review remains');require(all(ts[d]['status']=='done' for d in t['deps']),'Unfinished dependency');
-                    from quality import assert_test_gate
+                    require(status=='review' and t['evidence'],'Submit evidence first');latest={r['reviewer']:r for r in t['reviews']};needed=quorum(load(ENV),t['risk']);require(len(latest)>=needed and all(r['verdict']=='pass' for r in latest.values()),'Review quorum not met or failed review remains');require(all(ts[d]['status']=='done' for d in t['deps']),'Unfinished dependency');
+                    from axonloop.scripts.quality import assert_test_gate
                     assert_test_gate(s,t);t['status']='done';t['finished_at']=now()
                 elif c=='unblock':
                     require(status=='blocked','Not blocked');require(not any(b.get('kind','dependency')=='dependency' and not b.get('resolved') for b in t['blockers']) or all(ts[d]['status']=='done' for d in t['deps']),'Dependencies unfinished');
                     for b in t['blockers']:
                         if not b.get('resolved') and b.get('reason'):
-                            import lessons;lessons.capture(f"Blocker on {a.id} ({b.get('kind','dependency')}): {b['reason'][:110]} -> resolved: {a.reason[:110]}",'errors',tags=b.get('kind','dependency'),task=a.id,kind='failed',confidence=0.5)
+                            from axonloop.core import lessons;lessons.capture(f"Blocker on {a.id} ({b.get('kind','dependency')}): {b['reason'][:110]} -> resolved: {a.reason[:110]}",'errors',tags=b.get('kind','dependency'),task=a.id,kind='failed',confidence=0.5)
                     for b in t['blockers']:b.update(resolved=True,resolution=a.reason)
                     t.update(status='planned',owner=None)
                 elif c=='recover':require(status=='running','Not running');t.update(status='planned',lease=None,owner=None)

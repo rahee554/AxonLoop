@@ -13,10 +13,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
-sys.path.insert(0, str(ROOT / 'src' / 'axonloop' / 'dashboard'))
-import newui  # noqa: E402
-import workspace  # noqa: E402
-import workspace_ops  # noqa: E402
+from axonloop.dashboard import newui  # noqa: E402
+from axonloop.dashboard import workspace  # noqa: E402
+from axonloop.dashboard import workspace_ops  # noqa: E402
 sys.path.insert(0, str(ROOT / 'tests'))
 from test_workspace import FakeHandler  # noqa: E402
 
@@ -61,7 +60,7 @@ class NewUiTest(unittest.TestCase):
         root = self.tmp / 'proj'
         root.mkdir()
         (root / '.axonloop').mkdir()
-        (root / '.axonloop' / 'fl.py').write_text('print("[]")', encoding='utf8')
+        (root / '.axonloop' / 'axonloop.py').write_text('print("[]")', encoding='utf8')
         with unittest.mock.patch.object(workspace_ops, '_project', return_value={'path': str(root)}):
             with self.assertRaises(workspace_ops.Refused) as bad_id:
                 newui._plan({'kind': ['task'], 'id': ['../plan'], 'projectId': ['x']})

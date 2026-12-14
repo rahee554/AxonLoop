@@ -1,7 +1,7 @@
 """Engine installs.
 
   setup [--path] [--prune|--keep-old] [--keep-current]  copy this engine to $AXONLOOP_HOME|~/.axonloop/engines/<VERSION>/axonloop, mark it current and write
-            ~/.axonloop/bin/axonloop(.cmd). Versions sit side by side; projects pick theirs via .axonloop/fl.py.
+            ~/.axonloop/bin/axonloop(.cmd). Versions sit side by side; projects pick theirs via .axonloop/axonloop.py.
             --path also adds the bin folder to your user PATH (Windows: user-level registry PATH); otherwise it prints how.
             engines/<v>/source.json records channel (git, pip-git, pypi), repo and commit for automatic updates.
             --keep-current leaves current.txt alone unless this is a newer patch of the current minor (automatic updates).
@@ -13,7 +13,6 @@
 """
 import json, os, shutil, subprocess, sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from axonloop.paths import ENGINE, VERSION, ROOT, P, home, is_project
 
 IGNORE = shutil.ignore_patterns('__pycache__', '*.pyc')
@@ -55,9 +54,14 @@ def add_to_path(b):
     return 'Added to your user PATH. Open a new terminal to use `axonloop`.'
 
 
+def _writable_retry(func, path, _exc):
+    os.chmod(path, 0o700)  # read-only files (Windows) block rmtree; clear the flag and retry once
+    func(path)
+
+
 def prune(h, keep_now, single=True):
     """Delete installed engines/<version> dirs that no registered project pins. Always keeps pinned, current and just-installed
-    versions (and the engine running this code). Vendored projects still count as pinning: when unsure, keep."""
+    versions (and the engine running this code), and the rollback target of an automatic update for 14 days. Vendored projects still count as pinning: when unsure, keep."""
     from axonloop.core import registry
     eng = (h / 'engines').resolve()
     why = {keep_now: ['just installed']}
@@ -76,7 +80,7 @@ def prune(h, keep_now, single=True):
             why.setdefault(pin, []).append('pinned by ' + str(root) + (' (vendored too)' if Path(root, '.axonloop/engine').is_dir() else ''))
     pruned, kept = [], []
     import time
-    for root in registry._load() if not single else []:  # the engine a project had before an automatic update stays for 14 days (rollback)
+    for root in registry._load():  # the engine a project had before an automatic update stays for 14 days (rollback), also in single-engine mode
         try:
             u = json.loads(Path(root, '.axonloop/runtime/update.json').read_text(encoding='utf-8'))
             if u.get('previous') and time.time() - float(u.get('previous_at') or 0) < 14 * 86400:
@@ -92,8 +96,11 @@ def prune(h, keep_now, single=True):
         if reasons:
             kept.append({'version': d.name, 'reasons': reasons})
         elif d.resolve().parent == eng:
-            shutil.rmtree(d)
-            pruned.append(d.name)
+            try:
+                shutil.rmtree(d, onerror=_writable_retry)
+                pruned.append(d.name)
+            except OSError as exc:  # a locked or read-only old engine must not fail the setup that installed a good new one
+                kept.append({'version': d.name, 'reasons': ['could not remove: ' + type(exc).__name__]})
     return {'pruned': pruned, 'kept': kept}
 
 
@@ -225,8 +232,7 @@ def setup(add_path=False, do_prune='single', keep_current=False):
     cur = (h / 'engines/current.txt').read_text(encoding='utf-8').strip()
     out = {'renamed': renamed, 'engine': str(dest), 'version': VERSION, 'current': cur, 'installed': installed, 'bin': str(b), 'on_path': on_path(b)}
     try:  # a running hub (port 8765) on an older engine is restarted on the new one right away
-        sys.path.insert(0, str(ENGINE / 'core'))
-        import hubctl
+        from axonloop.core import hubctl
         out['dashboard'] = hubctl.restart_hub()
     except Exception as exc:
         out['dashboard'] = {'hub': 'restart check failed: ' + type(exc).__name__}
@@ -249,7 +255,7 @@ def vendor():
         sys.exit('Not an AxonLoop project: ' + str(ROOT))
     dest = copy_engine(P / 'engine/axonloop')
     return {'vendored': str(dest.relative_to(ROOT)), 'version': VERSION,
-            'note': '.axonloop/fl.py prefers this copy; commit it for CI, delete it to use the global engine again'}
+            'note': '.axonloop/axonloop.py prefers this copy; commit it for CI, delete it to use the global engine again'}
 
 
 def main():

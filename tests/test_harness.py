@@ -14,7 +14,7 @@ class Harness(unittest.TestCase):
         return r
     def write(self,name,data):
         p=self.root/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(data,encoding='utf-8');return p
-    def script(self,n,*args,ok=True):return self.cli(sys.executable,'.axonloop/fl.py',n,*args,ok=ok)
+    def script(self,n,*args,ok=True):return self.cli(sys.executable,'.axonloop/axonloop.py',n,*args,ok=ok)
     def task(self,*args,ok=True):return self.script('project',*args,ok=ok)
     def q(self,*args,ok=True):return self.script('quality',*args,ok=ok)
     def imports(self,items,ok=True):self.write('.axonloop/input.json',json.dumps(items));return self.task('import','.axonloop/input.json',ok=ok)
@@ -35,7 +35,7 @@ class Harness(unittest.TestCase):
     def test_maintenance_and_log_retention(self):
         epath=self.root/'.axonloop/config/environment.json';e=json.loads(epath.read_text());e['maintenance']['stray_mode']='delete';epath.write_text(json.dumps(e));self.write('stray','');log=self.write('.axonloop/logs/activity-old.json','{}');os.utime(log,(time.time()-30*86400,)*2);self.write('.axonloop/logs/user-notes.txt','keep');self.script('maintenance');self.assertFalse((self.root/'stray').exists());self.assertFalse(log.exists());self.assertTrue((self.root/'.axonloop/logs/user-notes.txt').exists());self.assertTrue((self.root/'.axonloop/runtime/maintenance.json').exists())
     def test_dashboard_api_and_fallback(self):
-        self.imports([self.spec('A')]);occupied=socket.socket();occupied.bind(('127.0.0.1',0));occupied.listen();port=occupied.getsockname()[1];p=subprocess.Popen([sys.executable,'.axonloop/fl.py','dashboard','--port',str(port),'--no-browser'],cwd=self.root,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+        self.imports([self.spec('A')]);occupied=socket.socket();occupied.bind(('127.0.0.1',0));occupied.listen();port=occupied.getsockname()[1];p=subprocess.Popen([sys.executable,'.axonloop/axonloop.py','dashboard','--port',str(port),'--no-browser'],cwd=self.root,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
         try:
             line=p.stdout.readline().strip();url=line.split()[-1];self.assertTrue(url.startswith('http://127.0.0.1:'));self.assertNotEqual(url,f'http://127.0.0.1:{port}');state=json.load(urllib.request.urlopen(url+'/api/state',timeout=5));self.assertIn('tasks',state);self.assertNotIn('lease',state['tasks'][0]);self.assertIn('AxonLoop',urllib.request.urlopen(url+'/',timeout=5).read().decode());
             body=json.dumps({'id':'A','priority':99}).encode();r=urllib.request.Request(url+'/api/priority',data=body,headers={'Content-Type':'application/json','Origin':url,'X-Project-Token':state['token']});self.assertEqual(urllib.request.urlopen(r,timeout=5).status,200);self.assertEqual(json.loads(self.task('show','A').stdout)['priority'],99)

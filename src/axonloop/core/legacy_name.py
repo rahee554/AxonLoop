@@ -5,16 +5,28 @@ saved under `.axonloop/backups/rename-<time>/`. The plan and other project data 
 
   migrate_project(root)   `.forgeloop/` -> `.axonloop/`, launcher, shim, hooks, MCP entry, docs, hash record.
   migrate_home()          `~/.forgeloop` -> `~/.axonloop`; old engines are dropped, `setup` installs the new one.
+  adopt_launcher(root)    0.7.23: `.axonloop/fl.py` -> `.axonloop/axonloop.py`; `fl.py` stays as a small shim.
   LEGACY_STUB             a tiny `forgeloop` engine left at `~/.forgeloop/engines/0.99.0/forgeloop` so an old project
                           launcher (`.forgeloop/fl.py`) hands over to AxonLoop, which migrates the project on first use.
 """
-import hashlib, json, os, re, shutil, subprocess, sys, time
+import hashlib, json, os, re, shutil, subprocess, time
 from pathlib import Path
 
 OLD, NEW = '.forgeloop', '.axonloop'
 PROTECT = {'rahee554/AxonLoop': '\x00A\x00', 'rahee554/forgeloop': '\x00B\x00'}  # the GitHub repository keeps its name until it is renamed there
 PAT = re.compile(r'forgeloop', re.I)
 TEXT_EXT = {'.md', '.json', '.txt', '.cmd', '.yml', '.yaml', '.toml', '.py', ''}
+
+# What `.axonloop/fl.py` becomes: the old name keeps working (hooks in a running session, MCP entries, habits).
+LAUNCHER_SHIM = '''"""Deprecated name of axonloop.py (since 0.7.23). Kept so old hooks, MCP entries and habits keep working."""
+import runpy, sys
+from pathlib import Path
+
+_new = Path(__file__).resolve().with_name('axonloop.py')
+sys.argv[0] = str(_new)
+runpy.run_path(str(_new), run_name='__main__')
+'''
+LAUNCHER_PAT = re.compile(r'\bfl\.py\b')
 
 LEGACY_STUB = '''"""Hands over to AxonLoop (the renamed ForgeLoop). Left so an old project launcher keeps working until it is migrated."""
 import os, subprocess, sys
@@ -163,7 +175,7 @@ def migrate_project(root, engine=None):
         os.replace(new / 'AGENTS.forgeloop.md', new / 'AGENTS.axonloop.md')
     done += rename_skill_dirs(root)
     # launcher, pin and the root shim come from the engine that is doing the migration
-    shutil.copy2(ENGINE / 'launcher/fl.py', new / 'fl.py')
+    (new / 'fl.py').write_text(LAUNCHER_SHIM, encoding='utf-8')  # adopt_launcher below installs axonloop.py and rewrites the references
     (new / 'VERSION').write_text(VERSION + '\n', encoding='utf-8')
     shim = root / 'axonloop.cmd'
     if (root / 'forgeloop.cmd').is_file() and 'fl.py' in (root / 'forgeloop.cmd').read_text(encoding='utf-8', errors='replace'):
@@ -190,6 +202,61 @@ def migrate_project(root, engine=None):
         s = json.loads((new / 'source.json').read_text(encoding='utf-8'))
         s['engine'] = str(ENGINE); s['version'] = VERSION
         (new / 'source.json').write_text(json.dumps(s, indent=2) + '\n', encoding='utf-8')
+    except (OSError, ValueError):
+        pass
+    done += adopt_launcher(root).get('rewritten', [])
+    return {'moved': True, 'root': str(root), 'rewritten': done, 'backup': str(bak) if done else None}
+
+
+def _launcher_targets(root, new):
+    yield from _targets(root, new)
+    for n in ('axonloop.cmd', 'axonloop'):
+        if (root / n).is_file():
+            yield root / n
+
+
+def adopt_launcher(root):
+    """`.axonloop/fl.py` -> `.axonloop/axonloop.py` in a project that still has the old launcher name.
+
+    Installs the new launcher, rewrites every text reference (hooks, MCP entry, instructions, agents, skills, docs, shims;
+    originals saved under `.axonloop/backups/launcher-<time>/`), turns `fl.py` into a small shim and updates the hash record.
+    Safe to run twice; a running runner keeps working because the shim forwards to the new launcher."""
+    root = Path(root).resolve()
+    new = root / NEW
+    old_l, new_l = new / 'fl.py', new / 'axonloop.py'
+    if not old_l.is_file() or new_l.is_file():
+        return {'moved': False, 'rewritten': []}
+    from axonloop.paths import ENGINE
+    shutil.copy2(ENGINE / 'launcher/axonloop.py', new_l)
+    bak = new / 'backups' / f'launcher-{time.strftime("%Y%m%d-%H%M%S")}'
+    done, pre, post = [], {}, {}
+    for p in _launcher_targets(root, new):
+        try:
+            raw = p.read_bytes()
+            text = raw.decode('utf-8')
+        except (OSError, UnicodeDecodeError):
+            continue
+        out = LAUNCHER_PAT.sub('axonloop.py', text)
+        pre[p.relative_to(root).as_posix()] = _sha(raw)
+        if out != text:
+            b = bak / p.relative_to(root)
+            b.parent.mkdir(parents=True, exist_ok=True)
+            b.write_bytes(raw)
+            p.write_bytes(out.encode('utf-8'))
+            done.append(p.relative_to(root).as_posix())
+        post[p.relative_to(root).as_posix()] = _sha(p.read_bytes())
+    old_l.write_text(LAUNCHER_SHIM, encoding='utf-8')
+    rec = new / 'installed.json'
+    try:
+        j = json.loads(rec.read_text(encoding='utf-8'))
+        files = j.get('files') or {}
+        for k, h in list(files.items()):
+            if k in pre and pre[k] == h:
+                files[k] = post[k]  # an untouched file stays "unedited"; an edited one stays edited
+        files['.axonloop/axonloop.py'] = _sha(new_l.read_bytes())
+        files['.axonloop/fl.py'] = _sha(old_l.read_bytes())
+        j['files'] = files
+        rec.write_text(json.dumps(j, indent=2) + '\n', encoding='utf-8')
     except (OSError, ValueError):
         pass
     return {'moved': True, 'root': str(root), 'rewritten': done, 'backup': str(bak) if done else None}

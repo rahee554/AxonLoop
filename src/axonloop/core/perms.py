@@ -8,13 +8,13 @@ success means the file really says what was asked.
 Rules the owner adds are kept in `.axonloop/config/environment.json` (`permissions_extra`) and are applied again
 every time `configure` regenerates `.claude/settings.json`; they are never lost on an update or a mode switch.
 """
-import json, os, stat, subprocess, sys, tempfile, time
+import json, os, stat, subprocess, tempfile, time
 from pathlib import Path
 
 LISTS = ('allow', 'ask', 'deny')
 MODES = ('default', 'acceptEdits', 'plan', 'bypassPermissions')
 # Rules an agent must never write to itself: the permission editor is for the owner (CLI, dashboard, hub).
-SELF_EDIT_DENY = ['Bash(python .axonloop/fl.py perms *)', 'Bash(py -3 .axonloop/fl.py perms *)']
+SELF_EDIT_DENY = [f'Bash({py} .axonloop/{name} perms *)' for name in ('axonloop.py', 'fl.py') for py in ('python', 'py -3')]
 
 
 def _load(p):

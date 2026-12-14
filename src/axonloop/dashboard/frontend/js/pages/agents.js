@@ -58,7 +58,7 @@ function sessions(s, d) {
   const live = s.live || {};
   const agents = live.agents || [];
   const active = (live.sessions || []).filter((x) => x.status === 'running' || agents.some((a) => a.session_id === x.id && a.display_status !== 'stopped'));
-  if (!active.length) return empty('No active sessions', 'Claude Code reports through hooks; other runtimes report with fl.py agents (see Workspace).', 'agents');
+  if (!active.length) return empty('No active sessions', 'Claude Code reports through hooks; other runtimes report with axonloop.py agents (see Workspace).', 'agents');
   const groups = {};
   for (const x of active) (groups[runtimeOf(x.id)] ||= []).push(x);
   return h('div', { class: 'stack' }, Object.entries(groups).map(([rt, list]) => h('div', { class: 'runtime-group' },

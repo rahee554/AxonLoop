@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "axonloop"
-version = "0.7.22"
+version = "0.7.23"
 description = "AxonLoop: AI project management harness for Claude Code, Codex and other coding agents"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -19,3 +19,30 @@ where = ["src"]
 [tool.setuptools.package-data]
 axonloop = ["VERSION", "dashboard/frontend/**/*", "dashboard/assets/*", "docs/protocols/*.md", "catalog/**/*",
              "templates/*", "integrations/claude/profiles/*.json", "launcher/*"]
+
+# Developer tools. They run in CI only; the engine itself has no dependencies.
+[tool.ruff]
+target-version = "py310"
+line-length = 160
+
+[tool.ruff.lint]
+# Bugs only: syntax errors and pyflakes (undefined names, unused imports, redefinitions). Style rules are not enforced.
+select = ["E9", "F"]
+ignore = ["F841", "F403"]  # F841 unused local variables and F403 the star-import command wrappers: advisory for now
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["F401"]  # `import support` is for its side effects
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+check_untyped_defs = false
+warn_unused_ignores = false
+
+[tool.coverage.run]
+source = ["src/axonloop"]
+omit = ["*/dashboard/frontend/*", "*/dashboard/new_ui/*", "*/dashboard/workspace_ui/*"]
+
+[tool.coverage.report]
+skip_empty = true
+

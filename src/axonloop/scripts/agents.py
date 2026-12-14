@@ -3,16 +3,14 @@
 Claude Code reports automatically through hooks. Other runtimes call this CLI so the
 dashboard shows their sessions and agents next to Claude's. Metadata only: no prompts.
 
-  python .axonloop/fl.py agents session-start --runtime codex --session S1
-  python .axonloop/fl.py agents start --runtime codex --session S1 --agent A1 --type backend-engineer
-  python .axonloop/fl.py agents beat  --runtime codex --session S1 --agent A1 --tool edit
-  python .axonloop/fl.py agents stop  --runtime codex --session S1 --agent A1
-  python .axonloop/fl.py agents session-end --runtime codex --session S1
+  python .axonloop/axonloop.py agents session-start --runtime codex --session S1
+  python .axonloop/axonloop.py agents start --runtime codex --session S1 --agent A1 --type backend-engineer
+  python .axonloop/axonloop.py agents beat  --runtime codex --session S1 --agent A1 --tool edit
+  python .axonloop/axonloop.py agents stop  --runtime codex --session S1 --agent A1
+  python .axonloop/axonloop.py agents session-end --runtime codex --session S1
 """
-import argparse, re, sys
-from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'core'))
-from agent_manager import record
+import argparse, re
+from axonloop.core.agent_manager import record
 
 KINDS = {'session-start': 'SessionStart', 'session-end': 'SessionEnd', 'start': 'SubagentStart', 'stop': 'SubagentStop', 'beat': 'Heartbeat'}
 SAFE = re.compile(r'^[A-Za-z0-9._-]{1,100}$')

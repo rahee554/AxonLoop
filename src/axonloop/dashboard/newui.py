@@ -15,15 +15,15 @@ import subprocess
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-import chatbridge
-import workspace as ws
-import workspace_ops as ops
+from axonloop.dashboard import chatbridge
+from axonloop.dashboard import workspace as ws
+from axonloop.dashboard import workspace_ops as ops
 
 NEW_DIR = Path(__file__).resolve().parent / 'new_ui' / 'static'
 NEW_FILES = {'index.html': 'text/html; charset=utf-8', 'app.js': 'application/javascript; charset=utf-8',
              'style.css': 'text/css; charset=utf-8'}
 
-# Read-only AxonLoop views -> fl.py argument lists. Nothing else can be run through this module.
+# Read-only AxonLoop views -> axonloop.py argument lists. Nothing else can be run through this module.
 PLAN_KINDS = {
     'summary': ['answer', 'summary'],
     'tasks': ['task', 'list'],

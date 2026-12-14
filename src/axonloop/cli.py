@@ -1,4 +1,4 @@
-"""AxonLoop command line: `python .axonloop/fl.py <command>` in a project, `python -m axonloop <command>` anywhere.
+"""AxonLoop command line: `python .axonloop/axonloop.py <command>` in a project, `python -m axonloop <command>` anywhere.
 
 Each command runs the engine script of the same name with the given arguments, against the project found by
 axonloop.paths (AXONLOOP_PROJECT, CLAUDE_PROJECT_DIR, or the nearest folder holding .axonloop/).
@@ -13,10 +13,10 @@ COMMANDS = {
     'autonomy': S + 'autonomy.py', 'configure': S + 'configure.py', 'doctor': S + 'doctor.py', 'runner': S + 'runner.py',
     'update': S + 'update.py', 'dashboard': S + 'dashboard.py', 'hub': S + 'dashboard.py', 'projects': S + 'projects.py',
     'agents': S + 'agents.py', 'environment': S + 'environment.py', 'maintenance': S + 'maintenance.py',
-    'clean-stray': S + 'clean-stray.py', 'install': S + 'install.py', 'migrate': S + 'migrate.py', 'browser': S + 'browser.py',
-    'import-markdown-tasks': S + 'import-markdown-tasks.py', 'analyze-project': S + 'analyze-project.py',
-    'analyze-resources': S + 'analyze-resources.py', 'clean-logs': S + 'clean-logs.py', 'learn': S + 'learn.py', 'mcp': S + 'mcp-server.py',
-    'fileops': S + 'fileops.py', 'recommend': S + 'recommend.py', 'mode': S + 'mode.py', 'perms': S + 'perms.py', 'ecosystem': S + 'ecosystem.py', 'setup-agent': S + 'setup-agent.py', 'learning': 'core/learning.py', 'project-setup': S + 'project-setup.py', 'autopilot': S + 'autopilot.py', 'setup': S + 'engine.py', 'vendor': S + 'engine.py', 'version': S + 'engine.py',
+    'clean-stray': S + 'clean_stray.py', 'install': S + 'install.py', 'migrate': S + 'migrate.py', 'browser': S + 'browser.py',
+    'import-markdown-tasks': S + 'import_markdown_tasks.py', 'analyze-project': S + 'analyze_project.py',
+    'analyze-resources': S + 'analyze_resources.py', 'clean-logs': S + 'clean_logs.py', 'learn': S + 'learn.py', 'mcp': S + 'mcp_server.py',
+    'fileops': S + 'fileops.py', 'recommend': S + 'recommend.py', 'mode': S + 'mode.py', 'perms': S + 'perms.py', 'ecosystem': S + 'ecosystem.py', 'setup-agent': S + 'setup_agent.py', 'learning': 'core/learning.py', 'project-setup': S + 'project_setup.py', 'autopilot': S + 'autopilot.py', 'setup': S + 'engine.py', 'vendor': S + 'engine.py', 'version': S + 'engine.py',
 }
 ENGINE_CMDS = {'setup', 'vendor', 'version'}
 ALIASES = {'status': ('answer', ['summary']), 'task': ('project', []), 'test': ('quality', []), 'clean': ('maintenance', []),
@@ -52,10 +52,6 @@ MENU = [
 
 def _run_file(path, argv):
     """Run an engine script as __main__ with argv; returns its exit code."""
-    for d in ('dashboard', 'core', 'scripts'):
-        p = str(ENGINE / d)
-        if p not in sys.path:
-            sys.path.insert(0, p)
     old = sys.argv
     sys.argv = [str(path), *argv]
     try:
@@ -106,7 +102,6 @@ def _registered():
 
 
 def _no_project_message():
-    from axonloop import paths
     reg = _registered()
     return (f'Not inside an AxonLoop project: {Path.cwd()}\nOpen a terminal in a project folder, or pick one from the menu (run `axonloop`).\n'
             'New project: `axonloop install . --apply` or `axonloop setup-agent .`' + ('\nRegistered: ' + '; '.join(reg[:8]) if reg else ''))
@@ -191,17 +186,21 @@ def main(argv=None):
     cmd, args = argv[0], argv[1:]
     if cmd in ('-h', '--help', 'help'):
         print(help_text()); return 0
+    if cmd == 'hook':  # runs on every tool call: dispatch at once, before the migration front doors
+        if not args or args[0] not in HOOKS:
+            print('Usage: hook lifecycle|bash-guard', file=sys.stderr); return 2
+        d = os.environ.get('CLAUDE_PROJECT_DIR') or os.environ.get('AXONLOOP_PROJECT') or os.getcwd()
+        if os.path.isdir(os.path.join(d, '.forgeloop')) and not os.path.exists(os.path.join(d, '.axonloop')):
+            return 0  # an unmigrated project: hooks never block, the next real command migrates it
+        return _run_file(ENGINE / HOOKS[args[0]], args[1:])
     moved = _legacy_front_door(argv)
     if moved is not None:
         return moved
+    _launcher_front_door(argv)
     if cmd in ('--version', '-V'):
         cmd = 'version'
     if cmd in ('claude', 'start'):
         return _claude(cmd, args)
-    if cmd == 'hook':
-        if not args or args[0] not in HOOKS:
-            print('Usage: hook lifecycle|bash-guard', file=sys.stderr); return 2
-        return _run_file(ENGINE / HOOKS[args[0]], args[1:])
     if cmd in ALIASES:
         cmd, pre = ALIASES[cmd]; args = pre + args
     if cmd not in COMMANDS:
@@ -211,6 +210,24 @@ def main(argv=None):
     if cmd in ENGINE_CMDS:
         args = [cmd, *args]
     return _run_file(ENGINE / COMMANDS[cmd], args)
+
+
+def _launcher_front_door(argv):
+    """0.7.23: a project that still has `.axonloop/fl.py` gets `axonloop.py` (and `fl.py` becomes a shim) on its first command."""
+    if argv[:1] in (['setup'], ['version'], ['vendor'], ['help'], ['hook']) or os.environ.get('AXONLOOP_NO_MIGRATE'):
+        return
+    from axonloop import paths
+    d = paths.ROOT / '.axonloop'
+    if not (d / 'fl.py').is_file() or (d / 'axonloop.py').is_file():
+        return
+    try:
+        from axonloop.core import legacy_name
+        r = legacy_name.adopt_launcher(paths.ROOT)
+    except OSError as e:
+        print(f'AxonLoop: could not rename the launcher ({e}); fl.py keeps working.', file=sys.stderr)
+        return
+    if r.get('moved'):
+        print(f"AxonLoop: the launcher is now .axonloop/axonloop.py ({len(r.get('rewritten', []))} text files updated, originals in {r.get('backup')}); fl.py stays as a shim.", file=sys.stderr)
 
 
 def _legacy_front_door(argv):
@@ -228,7 +245,7 @@ def _legacy_front_door(argv):
     except RuntimeError as e:
         print(str(e), file=sys.stderr); return 3
     print(f"AxonLoop: moved {root} from .forgeloop to .axonloop ({len(r.get('rewritten', []))} text files updated, originals in {r.get('backup')}).", file=sys.stderr)
-    from axonloop.paths import boot_argv, cli_env
+    from axonloop.paths import boot_argv
     env = {**os.environ, 'AXONLOOP_PROJECT': str(root)}
     subprocess.run([*boot_argv(), 'configure', '--apply'], cwd=root, env=env, capture_output=True)
     return subprocess.call([*boot_argv(), *argv], cwd=root, env=env)

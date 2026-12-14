@@ -1,6 +1,6 @@
 ---
 name: project-ponytail
-description: "Necessity and optimization critique of a task, a plan or a diff: YAGNI, simpler/existing solution, CPU, memory, I/O and bundle cost; verdicts applied through fl.py project."
+description: "Necessity and optimization critique of a task, a plan or a diff: YAGNI, simpler/existing solution, CPU, memory, I/O and bundle cost; verdicts applied through axonloop.py project."
 ---
 Ponytail pass (inspired by https://github.com/DietrichGebert/ponytail). Rules: `.axonloop/docs/protocols/design.md`. Never weaken acceptance, security, accessibility, error handling or tests to save cost.
 
@@ -15,9 +15,9 @@ Ponytail pass (inspired by https://github.com/DietrichGebert/ponytail). Rules: `
 
 **Verdicts:** `keep` | `simplify` (rewrite acceptance/files) | `merge` (into task X) | `drop` | `defer` (lower priority, dep on later milestone).
 Output a compact table: task | verdict | reason | cost note. Then apply:
-- simplify/merge: edit through `fl.py project import` of the corrected tasks (or the owner's draft before import); merged task gets the union of acceptance.
-- drop: `fl.py project decision "ponytail: drop ID because ..."`; if already imported, cancel per `fl.py help`.
-- defer: `fl.py project priority ID 10` + decision.
-- Measurable perf claims become a benchmark test registered with `fl.py quality register`; record baseline before and after.
+- simplify/merge: edit through `axonloop.py project import` of the corrected tasks (or the owner's draft before import); merged task gets the union of acceptance.
+- drop: `axonloop.py project decision "ponytail: drop ID because ..."`; if already imported, cancel per `axonloop.py help`.
+- defer: `axonloop.py project priority ID 10` + decision.
+- Measurable perf claims become a benchmark test registered with `axonloop.py quality register`; record baseline before and after.
 
 **Plan-level:** look for duplicate tasks, over-split tasks (merge), missing critical tasks (add), and the critical path; recommend the parallel shape within quotas.

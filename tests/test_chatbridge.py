@@ -6,7 +6,6 @@ No Claude process is started and no network is used except a loopback MCP child 
 import os
 from unittest import mock
 import json
-import os
 import shutil
 import subprocess
 import sys
@@ -18,9 +17,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
-sys.path.insert(0, str(ROOT / 'src' / 'axonloop' / 'dashboard'))
-import chatbridge  # noqa: E402
-import workspace  # noqa: E402
+from axonloop.dashboard import chatbridge  # noqa: E402
+from axonloop.dashboard import workspace  # noqa: E402
 
 QUESTIONS = {'questions': [{'question': 'Which colour?', 'header': 'Colour', 'multiSelect': False,
                             'options': [{'label': 'Red', 'description': 'warm'}, {'label': 'Blue', 'description': 'cool'}]}]}
@@ -164,7 +162,7 @@ class BridgeOverHttpTest(unittest.TestCase):
 
     def setUp(self):
         import urllib.request
-        import hub
+        from axonloop.dashboard import hub
         self.tmp = Path(tempfile.mkdtemp(prefix='axonloop-tests-bridge-http-'))
         self.old_home = os.environ.get('AXONLOOP_HOME')
         os.environ['AXONLOOP_HOME'] = str(self.tmp / 'home')
@@ -222,6 +220,7 @@ class BridgeOverHttpTest(unittest.TestCase):
         finally:
             child.stdin.close()
             child.wait(timeout=20)
+            child.stdout.close()
             chatbridge.end_run(run, cfg)
 
     def test_unauthenticated_answer_is_refused(self):

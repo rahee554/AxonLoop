@@ -14,7 +14,7 @@ Jobs and logs are kept in <project>/.axonloop/runtime/update/hub-jobs/ (job JSON
 import json, os, shutil, subprocess, sys, threading, time
 from pathlib import Path
 
-import registry
+from axonloop.core import registry
 
 _jobs = {}   # key -> job dict (the latest job per project)
 _procs = {}  # key -> running subprocess, so a job can be stopped
@@ -23,10 +23,10 @@ NOWIN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 
 AGENT_PROMPT = ('You are the AxonLoop updater for this project and you work unattended: never ask questions, decide and continue. '
                 'AxonLoop was just updated from {old} to {new} (the update apply step already ran). Follow skill /project-update from step 5: '
-                'run python .axonloop/fl.py update adapt and do what it says; read the changelog sections in .axonloop/runtime/update.json; '
+                'run python .axonloop/axonloop.py update adapt and do what it says; read the changelog sections in .axonloop/runtime/update.json; '
                 'merge every staged file under .axonloop/runtime/update/ into the project version; update CLAUDE.md, AGENTS.md, .claude/agents, '
-                '.claude/skills and docs for each changelog item that applies; run python .axonloop/fl.py project-setup status and fix open steps; '
-                'run python .axonloop/fl.py doctor; add missing work to the plan only through python .axonloop/fl.py project import, never edit plan.json. '
+                '.claude/skills and docs for each changelog item that applies; run python .axonloop/axonloop.py project-setup status and fix open steps; '
+                'run python .axonloop/axonloop.py doctor; add missing work to the plan only through python .axonloop/axonloop.py project import, never edit plan.json. '
                 'Do not claim or work on plan tasks: add them to the plan instead; the runner does them. Before each step print one line that starts with STEP: and says what you are doing. Finish with a short report: files changed, tasks added, anything left for the owner.')
 
 
@@ -207,7 +207,7 @@ def _summ(text, keys):
 
 
 def _work(j):
-    fl = [sys.executable, str(Path(j['root'], '.axonloop/fl.py'))]
+    fl = [sys.executable, str(Path(j['root'], '.axonloop/axonloop.py'))]
     try:
         code, out = _run(j, 'apply', fl + ['update', 'apply'] + (['--full'] if j['full'] else []))
         s = next(x for x in j['steps'] if x['name'] == 'apply')
@@ -264,7 +264,7 @@ def start_update(keys, full, agent, current_root, key_of):
         k = key_of(p['root'])
         if keys != 'all' and k not in keys:
             continue
-        if not Path(p['root'], '.axonloop/fl.py').is_file():
+        if not Path(p['root'], '.axonloop/axonloop.py').is_file():
             continue
         with _lock:
             if (_jobs.get(k) or {}).get('state') == 'running':
@@ -361,7 +361,7 @@ def discover(force=False):
 
 
 SETUP_PROMPT = ('You are setting up AxonLoop in this project and you work unattended: never ask questions, decide and continue. '
-                'Follow skill /project-setup step by step until python .axonloop/fl.py project-setup complete succeeds: analyse the project, '
+                'Follow skill /project-setup step by step until python .axonloop/axonloop.py project-setup complete succeeds: analyse the project, '
                 'record each step with project-setup record, tailor agents and skills, write the docs, import the plan. '
                 'Before each step print one line that starts with STEP: and says what you are doing. Finish with a short report.')
 
@@ -441,10 +441,10 @@ def set_mode(key, mode, current_root, key_of):
     if mode not in ('autonomous', 'standard', 'force'):
         return {'error': 'Mode must be autonomous, standard or force.'}
     p = next((x for x in registry.projects(current_root) if key_of(x['root']) == key), None)
-    if not p or not Path(p['root'], '.axonloop/fl.py').is_file():
+    if not p or not Path(p['root'], '.axonloop/axonloop.py').is_file():
         return {'error': 'Unknown project, or AxonLoop is not installed there.'}
     try:
-        r = subprocess.run([sys.executable, str(Path(p['root'], '.axonloop/fl.py')), *(['perms', 'force'] if mode == 'force' else ['mode', mode])], cwd=p['root'], capture_output=True, text=True, timeout=120,
+        r = subprocess.run([sys.executable, str(Path(p['root'], '.axonloop/axonloop.py')), *(['perms', 'force'] if mode == 'force' else ['mode', mode])], cwd=p['root'], capture_output=True, text=True, timeout=120,
                            env={**os.environ, 'AXONLOOP_PROJECT': p['root']}, creationflags=NOWIN)
     except (OSError, subprocess.SubprocessError) as e:
         return {'error': str(e)}
@@ -464,19 +464,19 @@ def _work_install(j, setup_agent):
     from axonloop.paths import boot_argv
     root = j['root']
     try:
-        if not Path(root, '.axonloop/fl.py').is_file():
+        if not Path(root, '.axonloop/axonloop.py').is_file():
             code, out = _run(j, 'install', [*boot_argv(), 'install', root, '--apply'] + (['--minimal'] if setup_agent else []), timeout=900)
             j['steps'][0]['summary'] = _summ(out, ['installed', 'version', 'agents', 'skills']) or ('ok' if code == 0 else 'failed')
             if code:
                 raise RuntimeError('install failed')
         else:
             j['steps'][0].update(state='skipped', summary='AxonLoop already installed')
-        fl = [sys.executable, str(Path(root, '.axonloop/fl.py'))]
+        fl = [sys.executable, str(Path(root, '.axonloop/axonloop.py'))]
         code, _ = _run(j, 'register', fl + ['projects', 'register', root], timeout=120)
         if code:
             raise RuntimeError('register failed')
         if setup_agent and not j['stop']:
-            import setup_agent as _sa
+            from axonloop.core import setup_agent as _sa
             argv = _sa.argv()  # separate Claude Code CLI session, every permission, all sub-agents
             if argv:
                 _run(j, 'agent', argv, fmt=_stream_line, timeout=7200, input_text=_sa.prompt_for())
@@ -498,7 +498,7 @@ def add_project(path, install, setup_agent, key_of):
         return {'error': f'Folder not found: {root}'}
     if root == root.parent or root == Path.home().resolve():
         return {'error': 'Pick a project folder, not a drive or your home folder.'}
-    has = (root / '.axonloop/fl.py').is_file()
+    has = (root / '.axonloop/axonloop.py').is_file()
     if not has and not install:
         return {'error': 'AxonLoop is not installed there. Tick "install AxonLoop" to add it.'}
     k = key_of(root)

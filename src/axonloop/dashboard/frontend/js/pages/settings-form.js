@@ -121,7 +121,7 @@ export function settingsCard(ctx) {
   GROUPS.map((g) => h('fieldset', { class: 'fieldset' }, h('legend', {}, g.title), h('p', { class: 'muted small fieldset-sub' }, g.sub),
     h('div', { class: 'fields' }, g.fields.map((f) => field(f, draft, onEdit))), g.title === 'Capacity' ? sumHint : null)),
   h('div', { class: 'form-actions' }, save, reset,
-    h('span', { class: 'muted small' }, `Mode: ${s.policy?.mode || 'standard'} (change with fl.py configure; the dashboard never changes permission modes)`)));
+    h('span', { class: 'muted small' }, `Mode: ${s.policy?.mode || 'standard'} (change with axonloop.py configure; the dashboard never changes permission modes)`)));
   refresh();
   return card('Settings', form, { cls: 'span-2', sub: 'Written to .axonloop/config/environment.json.' });
 }

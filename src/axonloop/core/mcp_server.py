@@ -1,13 +1,13 @@
 """AxonLoop MCP server: JSON-RPC 2.0 over stdio (newline-delimited), standard library only.
 
 Reads use the plan directly; every write runs the same `project`, `answer`, `findings`, `runner` and `learn` commands an agent would
-run through fl.py, so validation, locking and events are identical. Nothing here edits plan.json.
+run through axonloop.py, so validation, locking and events are identical. Nothing here edits plan.json.
 """
 import json, os, re, shutil, subprocess, sys, time, uuid
 from pathlib import Path
 from axonloop.paths import ROOT, P, VERSION, cli_argv, cli_env
-import analysis, lessons
-from project import read, load, ENV, task_from, find_duplicate, ready, stats, brief, scan
+from axonloop.core import analysis; from axonloop.core import lessons
+from axonloop.core.task_manager import read, load, ENV, task_from, find_duplicate, stats, brief
 
 PROTOCOLS = ('2025-06-18', '2025-03-26', '2024-11-05')
 TOOLS = {}
@@ -63,7 +63,7 @@ def need_id(s, i):
 
 
 def ins(s):
-    from insights import compute
+    from axonloop.core.insights import compute
     return compute(s, load(ENV))
 
 
@@ -182,7 +182,7 @@ def review_backlog(a):
 
 @tool('next_work', 'Prioritized queue to start without asking the owner: reviews (first when over the cap), stale recovery, self-fixable blockers, ready tasks; each with a reason, plus a parallel batch size.', {'limit': I('Max items')})
 def next_work_tool(a):
-    from task_manager import next_work
+    from axonloop.core.task_manager import next_work
     return next_work(read(), limit=int(a.get('limit', 10)))
 
 
@@ -247,7 +247,7 @@ def doctor_fix(a):
     before = doctor(); fixed = []
     safe = [p for p in before['problems'] if p['check'] in ('autonomy', 'hooks', 'permissions') and p['level'] != 'info']
     if a.get('apply'):
-        import harness
+        from axonloop.core import harness
         if not harness.is_source_repo(ROOT):
             r = harness.register_mcp(ROOT)
             if r in ('added', 'updated'):
@@ -525,7 +525,7 @@ def handle(msg):
         want = params.get('protocolVersion')
         return ok({'protocolVersion': want if want in PROTOCOLS else PROTOCOLS[0], 'capabilities': {'tools': {'listChanged': False}},
                    'serverInfo': {'name': 'axonloop', 'version': VERSION},
-                   'instructions': 'AxonLoop plan, organize, fix and analyze tools for this project. Writes go through the same validated commands as fl.py; never edit plan.json.'})
+                   'instructions': 'AxonLoop plan, organize, fix and analyze tools for this project. Writes go through the same validated commands as axonloop.py; never edit plan.json.'})
     if method == 'ping':
         return ok({})
     if method == 'tools/list':

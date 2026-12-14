@@ -14,7 +14,7 @@
       "Bash(git mv *)",
       "Bash(python -m unittest*)",
       "Bash(python -m axonloop *)",
-      "Bash(python .axonloop/fl.py *)",
+      "Bash(python .axonloop/axonloop.py *)",
       "Bash(./axonloop.cmd *)",
       "Bash(axonloop.cmd *)",
       "Bash(./axonloop *)",
@@ -24,7 +24,7 @@
       "Bash(git status *)",
       "Bash(git diff *)",
       "Bash(git log *)",
-      "Bash(python .axonloop/fl.py project *)"
+      "Bash(python .axonloop/axonloop.py project *)"
     ],
     "ask": [
       "Bash(git push *)",
@@ -71,8 +71,8 @@
       "Edit(**/.env.*)",
       "Read(**/*.pem)",
       "Read(**/*.key)",
-      "Bash(python .axonloop/fl.py perms *)",
-      "Bash(py -3 .axonloop/fl.py perms *)"
+      "Bash(python .axonloop/axonloop.py perms *)",
+      "Bash(py -3 .axonloop/axonloop.py perms *)"
     ]
   },
   "hooks": {

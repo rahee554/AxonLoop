@@ -4,7 +4,6 @@ Grants map to Claude Code permission rules. Anything not granted is denied (neve
 owner-decision blocker and continues with other work instead of waiting for a prompt.
 """
 import json
-from pathlib import Path
 
 from axonloop.paths import ROOT
 STOP_STATE = ROOT / '.axonloop/runtime/autonomy-stop.json'
@@ -52,8 +51,20 @@ def enable_full(env, by='owner'):
     env['mode'] = 'autonomous'
     env.setdefault('runner', {})['bypass_permissions'] = True
     # the owner is not waiting at the keyboard: questions take their recommended option and cleared blockers lift by themselves
-    env['decisions'] = {**{'supervisor_timeout_minutes': 30}, **(env.get('decisions') or {}), 'mode': 'auto', 'auto_after_minutes': 0}
+    light(env)
+    return env
+
+
+def light(env):
+    """Low-friction defaults (ROADMAP R-47, R-48): the Opus supervisor decides and the recommended option is the fallback, a small question budget,
+    review in proportion to risk, tests required where a mistake costs something, blockers lift and work continues by themselves."""
+    d = {**(env.get('decisions') or {})}
+    env['decisions'] = {'mode': 'supervisor', 'auto_after_minutes': 0, 'supervisor_timeout_minutes': 10, 'max_open_questions': 3, **{k: v for k, v in d.items() if k not in ('mode',)}}
+    if d.get('mode') in (None, 'manual', 'auto'):
+        env['decisions']['mode'] = 'supervisor'
     env['blockers'] = {**(env.get('blockers') or {}), 'auto_unblock': True, 'auto_continue': True}
+    env['review_quorum'] = {'low': 0, 'normal': 1, 'high': 2, 'critical': 3}
+    env.setdefault('testing', {}).setdefault('test_risks', ['normal', 'high', 'critical'])
     return env
 
 
@@ -68,7 +79,7 @@ def is_autonomous(env):
 def permissions(env):
     g = granted(env)
     allow = [r for name in GRANTS if name in g for r in GRANTS[name][1]]
-    allow += ['Bash(python .axonloop/fl.py *)', 'Bash(git status*)', 'Bash(git diff*)', 'Bash(git log*)', 'Bash(git add *)']
+    allow += ['Bash(python .axonloop/axonloop.py *)', 'Bash(python .axonloop/fl.py *)', 'Bash(git status*)', 'Bash(git diff*)', 'Bash(git log*)', 'Bash(git add *)']
     deny = list(DENY) + [r for name, rules in DENY_UNLESS.items() if name not in g for r in rules]
     return {'defaultMode': 'bypassPermissions' if bypass(env) else 'acceptEdits', 'allow': list(dict.fromkeys(allow)), 'ask': [], 'deny': deny}
 
@@ -88,8 +99,8 @@ def request_text(env, tags):
         lines.append(f'- [{"x" if name in g else " "}] `{name}` ({mark}): {GRANTS[name][0]}')
     lines += ['', 'Never granted, always refused: force push, push to main, merge, tag, release or publish, hard reset,',
               'sudo, deleting outside the project, reading .env or key files, production changes.', '',
-              'Grant: `python .axonloop/fl.py autonomy grant edit shell agents web git-commit ...` or `grant --all`.',
-              'Then: `python .axonloop/fl.py configure --mode autonomous --apply` and start a new session.',
+              'Grant: `python .axonloop/axonloop.py autonomy grant edit shell agents web git-commit ...` or `grant --all`.',
+              'Then: `python .axonloop/axonloop.py configure --mode autonomous --apply` and start a new session.',
               'For unattended runs with Claude Code: open a terminal in the project once, run `claude` and accept the trust dialog;',
               'until then Claude Code ignores the project permissions and the runner refuses to start.']
     return '\n'.join(lines) + '\n', need
@@ -114,7 +125,7 @@ def stop_decision(s, env):
     nxt = ', '.join(t['id'] for t in ready[:5])
     return (f'AxonLoop autonomous mode: work remains ({len(ready)} ready, {len(review)} in review). Do not stop and do not ask '
             f'the owner. Continue with project-run: {"next ready " + nxt if nxt else "review the tasks waiting for review"}. '
-            'Anything needing the owner becomes `python .axonloop/fl.py project block ID LEASE "reason" --kind owner-decision` and you move on.')
+            'Anything needing the owner becomes `python .axonloop/axonloop.py project block ID LEASE "reason" --kind owner-decision` and you move on.')
 
 
 def _load():

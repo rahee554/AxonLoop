@@ -8,7 +8,7 @@ import { ago, duration, isoTitle } from '../core/format.js';
 const SEV_RANK = { critical: 0, high: 1, medium: 2, low: 3 };
 
 function testsCard(d, ctx) {
-  if (!d.tests.length) return card('Tests', empty('No tests registered', 'Agents register real test commands with fl.py quality register before completing tasks.', 'quality'), { cls: 'span-2' });
+  if (!d.tests.length) return card('Tests', empty('No tests registered', 'Agents register real test commands with axonloop.py quality register before completing tasks.', 'quality'), { cls: 'span-2' });
   const rows = [...d.tests].sort((a, b) => {
     const ra = latestRun(a); const rb = latestRun(b);
     const rank = (r) => (!r ? 1 : r.status === 'pass' ? 2 : 0);

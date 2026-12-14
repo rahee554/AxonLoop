@@ -4,12 +4,11 @@ support.require_full()  # slow end-to-end: set AXONLOOP_FULL_TESTS=1 to run
 import json, sys, tempfile, unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src' / 'axonloop' / 'core'))
-import runnerchat, runnersession as rs
+from axonloop.core import runnerchat; from axonloop.core import runnersession as rs
 
 INIT = '{"type":"system","subtype":"init","session_id":"abc-123","model":"claude-haiku"}'
 TEXT = '{"type":"assistant","message":{"content":[{"type":"text","text":" Starting work. "}]}}'
-TOOL = '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"python .axonloop/fl.py answer next"}}]}}'
+TOOL = '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"python .axonloop/axonloop.py answer next"}}]}}'
 SUB = '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Agent","input":{"description":"T-1 add login","prompt":"..."}}]}}'
 NESTED = '{"type":"assistant","parent_tool_use_id":"x","message":{"content":[{"type":"text","text":"inner"}]}}'
 RESULT = '{"type":"result","subtype":"success","is_error":false,"result":"done"}'
@@ -23,7 +22,7 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(self.recs(INIT)[0]['role'], 'system')
         self.assertEqual(self.recs(TEXT), [{'role': 'agent', 'text': 'Starting work.', 'ts': 5.0}])
         t = self.recs(TOOL)[0]
-        self.assertEqual((t['role'], t['tool'], t['text']), ('tool', 'Bash', 'python .axonloop/fl.py answer next'))
+        self.assertEqual((t['role'], t['tool'], t['text']), ('tool', 'Bash', 'python .axonloop/axonloop.py answer next'))
         s = self.recs(SUB)[0]
         self.assertEqual((s['role'], s['text']), ('subagent', 'T-1 add login'))
         self.assertEqual(self.recs(RESULT)[0]['role'], 'system')

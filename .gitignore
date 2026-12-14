@@ -10,7 +10,7 @@ Thumbs.db
 node_modules/
 .playwright-mcp/
 
-# AxonLoop managing this repo: local project data (plan, config, runtime, fl.py), never committed
+# AxonLoop managing this repo: local project data (plan, config, runtime, launcher), never committed
 /.axonloop/
 .claude/settings.local.json
 .claude/settings.backup.json
@@ -18,5 +18,9 @@ node_modules/
 build/
 dist/
 
-# local transcripts
+# local transcripts and runtime databases (never commit these)
 sample-transcript.txt
+/src/axonloop/runtime/
+*.db
+*.db-wal
+*.db-shm

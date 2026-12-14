@@ -2,14 +2,15 @@
 
 Origins hold a copy of this working tree's src/axonloop with VERSION edited (9.1.0, 9.1.1, 9.2.0 ...), one annotated tag per version.
 The engine 9.1.0 is installed once by `setup` from a clone of the origin (so source.json records channel git and the origin as repo);
-every test copies that home and a project pinned to 9.1.0, then runs `fl.py update ...` like the session-start hook does.
+every test copies that home and a project pinned to 9.1.0, then runs `axonloop.py update ...` like the session-start hook does.
 """
-import json, os, shutil, subprocess, sys, tempfile, time, unittest
+import json, os, shutil, stat, subprocess, sys, tempfile, time, unittest
 from pathlib import Path
 import support
 support.require_full()  # slow end-to-end: set AXONLOOP_FULL_TESTS=1 to run
 
-BASE = Path(tempfile.mkdtemp(prefix='axonloop-autoupdate-'))
+# the 'axonloop-tests-' prefix makes the home a test home: the setup-gate bypass and the hub guards recognise it
+BASE = Path(tempfile.mkdtemp(prefix='axonloop-tests-autoupdate-'))
 GIT = ['git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'core.autocrlf=false']
 STUB_DOCTOR = 'import sys\nprint(\'{"ok": false}\')\nsys.exit(1)\n'
 ORIGINS = {
@@ -289,6 +290,14 @@ class AutoUpdate(unittest.TestCase):
         c = self.cache(); c['previous_at'] = time.time() - 15 * 86400; (self.root / '.axonloop/runtime/update.json').write_text(json.dumps(c), encoding='utf-8')
         out = json.loads(support.dev('setup', '--prune', env=env).stdout)
         self.assertIn('9.1.0', out['pruned'])
+
+    def test_prune_removes_an_old_engine_with_a_read_only_file(self):
+        self.auto()  # pin 9.1.1, previous 9.1.0
+        c = self.cache(); c['previous_at'] = time.time() - 15 * 86400; (self.root / '.axonloop/runtime/update.json').write_text(json.dumps(c), encoding='utf-8')
+        old = self.home / 'engines/9.1.0/axonloop/cli.py'
+        os.chmod(old, stat.S_IREAD)  # read-only files (git objects on Windows) used to make rmtree raise and fail the whole setup
+        out = json.loads(support.dev('setup', '--prune', env=support.dev_env(AXONLOOP_HOME=str(self.home))).stdout)
+        self.assertIn('9.1.0', out['pruned']); self.assertNotIn('9.1.0', self.engines())
 
     def test_setup_keep_current_never_crosses_a_minor(self):
         (self.home / 'engines/current.txt').write_text('9.1.0\n', encoding='utf-8')

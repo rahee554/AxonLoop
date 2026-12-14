@@ -1,7 +1,7 @@
 """Claude Workspace operations: project overview, runner and settings (through the AxonLoop CLI), transcript rename and
 delete (to a trash folder), and Bash process matching/kill. Routed from workspace._api; same workspace token rules.
 
-Nothing here edits a Claude transcript, a plan.json or a project file directly: project changes go through fl.py.
+Nothing here edits a Claude transcript, a plan.json or a project file directly: project changes go through axonloop.py.
 """
 import json
 import os
@@ -15,7 +15,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-import workspace as ws
+from axonloop.dashboard import workspace as ws
 
 OVERVIEW_S = 10.0
 CLI_TIMEOUT_S = 60
@@ -48,7 +48,7 @@ def handles(method, name):
 # ---- AxonLoop CLI ----
 
 def _project(pid):
-    # Only AxonLoop-registered projects: a folder opened from the workspace is never executed (its fl.py could be planted).
+    # Only AxonLoop-registered projects: a folder opened from the workspace is never executed (its axonloop.py could be planted).
     proj = next((p for p in ws.AXONLOOP_PROJECTS() if p.get('id') == pid), None)
     if proj is None:
         raise Refused(404, 'Unknown project.')
@@ -57,12 +57,12 @@ def _project(pid):
 
 def _fl_path(proj):
     root = proj.get('path') or ''
-    fl = os.path.join(root, '.axonloop', 'fl.py')
+    fl = os.path.join(root, '.axonloop', 'axonloop.py')
     return root, fl, os.path.isfile(fl)
 
 
 def _run_fl(root, fl, args, timeout=CLI_TIMEOUT_S):
-    """Run `fl.py <args>` in the project root (argv list, no shell). -> (returncode, stdout, stderr)."""
+    """Run `axonloop.py <args>` in the project root (argv list, no shell). -> (returncode, stdout, stderr)."""
     try:
         out = subprocess.run([sys.executable, fl] + list(args), cwd=root, capture_output=True, text=True,
                              encoding='utf8', errors='replace', timeout=timeout, creationflags=ws._NO_WINDOW)
@@ -94,7 +94,7 @@ def _runner_status(root, fl):
 
 
 def _settings_read(root, fl):
-    """Read-only: `fl.py configure` without --apply prints the policy it would write and changes nothing."""
+    """Read-only: `axonloop.py configure` without --apply prints the policy it would write and changes nothing."""
     try:
         rc, out, err = _run_fl(root, fl, ['configure'], 30)
     except Refused as exc:

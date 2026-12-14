@@ -48,7 +48,7 @@ def critical_path(tasks):
 
 
 def compute(s, policy=None, now=None):
-    from task_manager import norm_title, ready
+    from axonloop.core.task_manager import norm_title, ready
     cfg = {**DEFAULTS, **((policy or {}).get('health') or {})}
     now = now or datetime.datetime.now(datetime.timezone.utc).timestamp()
     tasks = s['tasks']

@@ -2,7 +2,7 @@
 
 ENGINE  the axonloop package directory: code, frontend, templates, catalog, protocol sources.
 ROOT    the project root: AXONLOOP_PROJECT, else CLAUDE_PROJECT_DIR, else the nearest ancestor of the
-        working directory holding .axonloop/fl.py, .axonloop/project or .axonloop/config (else the cwd).
+        working directory holding .axonloop/axonloop.py, .axonloop/project or .axonloop/config (else the cwd).
 P       ROOT/.axonloop: project data only (project/, config/, runtime/, logs/, archive/, backups/, docs/, VERSION).
 """
 import os, sys
@@ -15,7 +15,9 @@ for _k, _v in list(os.environ.items()):
 
 ENGINE = Path(__file__).resolve().parent
 VERSION = (ENGINE / 'VERSION').read_text(encoding='utf-8').strip()
-MARKERS = ('fl.py', 'project', 'config')
+LAUNCHER = 'axonloop.py'
+LEGACY_LAUNCHER = 'fl.py'  # <= 0.7.22: kept as a small shim after the project is moved
+MARKERS = (LAUNCHER, LEGACY_LAUNCHER, 'project', 'config')
 
 
 def is_project(d):
@@ -66,11 +68,17 @@ def boot_argv(engine=ENGINE):
     return [sys.executable, '-c', code, str(Path(engine).parent)]
 
 
+def launcher(root=None):
+    """The project's launcher file (axonloop.py, or fl.py before the project was moved), or None."""
+    d = Path(root or ROOT) / '.axonloop'
+    return next((d / n for n in (LAUNCHER, LEGACY_LAUNCHER) if (d / n).is_file()), None)
+
+
 def cli_argv(*args, root=None):
     """Command that runs an AxonLoop CLI command for a project: its own launcher if present (pinned version)."""
     root = Path(root or ROOT)
-    fl = root / '.axonloop/fl.py'
-    if fl.is_file() and root.resolve() != ROOT.resolve():
+    fl = launcher(root)
+    if fl and root.resolve() != ROOT.resolve():
         return [sys.executable, str(fl), *args]
     return [*boot_argv(), *args]
 

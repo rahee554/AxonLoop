@@ -23,8 +23,8 @@ from hashlib import sha256
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-import chatbridge  # permission bridge: answers AskUserQuestion from the chat (dashboard folder)
-import wsproto  # the hub's RFC 6455 helpers (dashboard folder)
+from axonloop.dashboard import chatbridge  # permission bridge: answers AskUserQuestion from the chat (dashboard folder)
+from axonloop.dashboard import wsproto  # the hub's RFC 6455 helpers (dashboard folder)
 
 UI_DIR = Path(__file__).resolve().parent / 'workspace_ui' / 'static'
 UI_FILES = {'index.html': 'text/html; charset=utf-8', 'app.js': 'application/javascript; charset=utf-8',
@@ -371,7 +371,7 @@ def _axonloop_projects():
     if now - _fl_cache['at'] < 10:
         return _fl_cache['items']
     try:
-        import registry  # the hub's module; importable because the hub runs from the dashboard folder
+        from axonloop.core import registry  # the hub's module; importable because the hub runs from the dashboard folder
         items = registry.projects()
     except Exception:
         items = []
@@ -827,6 +827,10 @@ def _pump(tid, proc):
         pass
     finally:
         code = proc.wait()
+        try:
+            proc.stdout.close()
+        except OSError:
+            pass
         chatbridge.end_run(*getattr(proc, 'fl_bridge', (None, None)))
         add({'type': 'chat-done', 'id': tid, 'code': code, 'error': None if code == 0 else 'Claude exited with code %s' % code})
 
@@ -897,14 +901,14 @@ _fl_summary = {}  # project path -> (time, summary)
 
 
 def axonloop_summary(pid):
-    """AxonLoop plan summary of one registered project, from the read-only `fl.py answer summary` command run in
+    """AxonLoop plan summary of one registered project, from the read-only `axonloop.py answer summary` command run in
     that project. Cached for FL_SUMMARY_S. The plan itself is never opened here."""
     # Registered AxonLoop projects only: an opened plain folder is never executed.
     proj = next((p for p in AXONLOOP_PROJECTS() if p.get('id') == pid), None)
     if proj is None:
         raise LookupError('Unknown project.')
     root = proj.get('path') or ''
-    fl = os.path.join(root, '.axonloop', 'fl.py')
+    fl = os.path.join(root, '.axonloop', 'axonloop.py')
     if not os.path.isfile(fl):
         return {'installed': False}
     hit = _fl_summary.get(root)
@@ -1103,7 +1107,7 @@ def _api(h, method, name, query):
         return h._json(200, res)
     if method == 'GET' and name in ('approvals', 'projects', 'sessions'):
         return h._json(200, [])
-    import workspace_ops  # lazy: workspace_ops imports this module
+    from axonloop.dashboard import workspace_ops  # lazy: workspace_ops imports this module
     if workspace_ops.handles(method, name):
         return workspace_ops.dispatch(h, method, name, query)
     # Not ported: anything that starts an SDK turn, a terminal, a live event stream or changes project files.

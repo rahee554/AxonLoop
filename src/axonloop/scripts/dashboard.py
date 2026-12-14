@@ -15,24 +15,23 @@ if '--internal' in args or ('--port' in args and '--host' not in args):
     sys.argv = [sys.argv[0]] + [a for a in args if a != '--internal'] + (['--no-browser'] if '--internal' in args and '--no-browser' not in args else [])
     runpy.run_path(str(F / 'dashboard/server.py'), run_name='__main__')
 else:
-    sys.path[:0] = [str(F / 'scripts'), str(F / 'core'), str(F / 'dashboard')]
-    import registry, hub, json
+    from axonloop.core import registry; from axonloop.dashboard import hub; 
     from axonloop.paths import ROOT as _ROOT
     ROOT = _ROOT
     port = 8765
     if (ROOT / '.axonloop/project').is_dir() or (ROOT / '.axonloop/config').is_dir():
-        from project import read, load, ENV
+        from axonloop.core.task_manager import read, load, ENV
         pj = read()['project']
         registry.register(ROOT, pj.get('name') if pj.get('onboarded') else ROOT.name)
         port = load(ENV)['dashboard'].get('preferred_port', 8765)
     else:  # run from outside any project: the hub still opens, on the most recently used project
-        import hubctl as _h
+        from axonloop.core import hubctl as _h
         ROOT = Path(_h._recent_root() or ROOT)
     port = int(args[args.index('--port') + 1]) if '--port' in args else port
     host = args[args.index('--host') + 1] if '--host' in args and args.index('--host') + 1 < len(args) else '127.0.0.1'
     browser = '--no-browser' not in args
     # One hub for the whole machine, always on the global current engine, whichever project (and pin) asked for it.
-    import hubctl, webbrowser
+    from axonloop.core import hubctl; import webbrowser
     from axonloop.paths import VERSION
     cur_v, cur_engine = hubctl.current_engine()
     local = host in ('127.0.0.1', 'localhost', '::1')

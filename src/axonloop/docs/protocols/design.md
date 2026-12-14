@@ -7,7 +7,7 @@ Read when onboarding, planning, or before a large task.
 - **Docs are evidence-based.** Every component, path and version comes from the code, manifests or a cited source. Unbuilt parts say `(planned)`.
 - **Docs stay current.** Every feature task updates GUIDE, LOGIC, FILESTRUCTURE, API and the CHANGELOG for what it changed, in the same task or as a follow-up.
 - **Research** uses primary sources (official docs, release notes, advisories) for the locked version, with URL and date. Third-party skills follow `project-research`.
-- **ADRs** are numbered, append-only; a change supersedes the old ADR. Each is recorded with `fl.py project decision`.
-- **Ponytail verdicts:** keep / simplify / merge / drop / defer, one reason each, applied only through `fl.py project`. Cost notes cover complexity, memory, CPU, I/O and bundle size; unmeasured numbers say `unmeasured`.
+- **ADRs** are numbered, append-only; a change supersedes the old ADR. Each is recorded with `axonloop.py project decision`.
+- **Ponytail verdicts:** keep / simplify / merge / drop / defer, one reason each, applied only through `axonloop.py project`. Cost notes cover complexity, memory, CPU, I/O and bundle size; unmeasured numbers say `unmeasured`.
 - **Triggers in project-run:** risk high or critical, more than ~5 files, a new dependency, service, cache or queue.
 - **Never** trade away acceptance, security, accessibility, error handling or tests for speed or size.

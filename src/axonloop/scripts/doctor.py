@@ -6,8 +6,7 @@ portability of tracked config, hook names and cost, agent tool hygiene, root clu
 """
 import json, platform, re, shutil, sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'core'))
-from project import ROOT, ENV, load, read, validate
+from axonloop.core.task_manager import ROOT, ENV, load, read, validate
 
 KNOWN_HOOKS = {'SessionStart', 'SessionEnd', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'PostToolUseFailure',
                'Notification', 'Stop', 'SubagentStart', 'SubagentStop', 'PreCompact', 'PermissionRequest'}
@@ -21,26 +20,26 @@ DATED_RULE = re.compile(r'(?i)(owner rule|directive|superseded|binding)[^\n]{0,4
 problems = []
 
 
-FL = 'python .axonloop/fl.py'
+AX = 'python .axonloop/axonloop.py'
 FIXES = {  # the exact command (or step) that clears each kind of problem
-    'plan': FL + ' project validate   (then correct the task it names with ' + FL + ' project ...; never edit plan.json)',
-    'plan-size': 'read the plan only through ' + FL + ' answer ...',
-    'instruction-size': 'shorten the file; move history to ' + FL + ' project decision "..."',
-    'instruction-drift': 'rewrite the rule as current policy and log the history with ' + FL + ' project decision "..."',
+    'plan': AX + ' project validate   (then correct the task it names with ' + AX + ' project ...; never edit plan.json)',
+    'plan-size': 'read the plan only through ' + AX + ' answer ...',
+    'instruction-size': 'shorten the file; move history to ' + AX + ' project decision "..."',
+    'instruction-drift': 'rewrite the rule as current policy and log the history with ' + AX + ' project decision "..."',
     'portability': 'replace the personal path with a relative one',
-    'contradiction': 'make the file match ' + FL + ' configure --total N --apply, or the other way round',
-    'claude-settings': FL + ' configure --apply',
-    'autonomy': FL + ' autonomy grant --all   then   ' + FL + ' configure --mode autonomous --apply',
-    'permissions': FL + ' configure --apply',
-    'hooks': FL + ' configure --apply',
-    'hook-cost': FL + ' configure --apply',
+    'contradiction': 'make the file match ' + AX + ' configure --total N --apply, or the other way round',
+    'claude-settings': AX + ' configure --apply',
+    'autonomy': AX + ' autonomy grant --all   then   ' + AX + ' configure --mode autonomous --apply',
+    'permissions': AX + ' configure --apply',
+    'hooks': AX + ' configure --apply',
+    'hook-cost': AX + ' configure --apply',
     'agents': 'fix the agent file frontmatter (name, description, model)',
     'agent-tools': 'remove write tools from the reviewer agent file',
     'agent-duplicate': 'give each agent a distinct description',
     'skills': 'add a description to the SKILL.md frontmatter',
     'root-clutter': 'delete the stray file or folder (git status shows it); see .axonloop/docs/protocols/hygiene.md',
-    'engine-pin': FL + ' update apply   (or run `axonloop setup` from the AxonLoop repo if the engine is missing)',
-    'mcp': FL + ' update apply   (registers the axonloop server in .mcp.json)',
+    'engine-pin': AX + ' update apply   (or run `axonloop setup` from the AxonLoop repo if the engine is missing)',
+    'mcp': AX + ' update apply   (registers the axonloop server in .mcp.json)',
     'path': 'axonloop setup --path   (adds ~/.axonloop/bin to your user PATH; open a new terminal)',
     'trust': 'open this folder once with `claude` and accept the trust dialog',
 }
@@ -74,9 +73,12 @@ def check_plan(cfg):
         validate(read())
     except (ValueError, KeyError) as exc:
         add('error', 'plan', 'Plan invalid: ' + str(exc))
-    plan = ROOT / '.axonloop/project/plan.json'
-    if plan.exists() and plan.stat().st_size > 2 * 2**20:
-        add('warn', 'plan-size', f'plan.json is {plan.stat().st_size // 1024} KB; agents must use `fl.py answer` views, never read it whole')
+    from axonloop.core import planstore
+    size = planstore.size_bytes(ROOT / '.axonloop/project')
+    if size > 200 * 2**20:
+        add('warn', 'plan-size', f'plan.db is {size // 2**20} MB; export what you need to keep and archive old events (`axonloop.py project export`)')
+    if (ROOT / '.axonloop/project/plan.json').is_file():
+        add('info', 'plan-json', 'A plan.json is still in the project folder: the next plan command imports it into plan.db')
 
 
 def check_instructions(cfg):
@@ -90,7 +92,7 @@ def check_instructions(cfg):
             add('warn', 'instruction-size', f'{len(text.encode()) // 1024} KB exceeds {limit // 1024} KB; every session pays for it. Move history to decisions.', name)
         dated = DATED_RULE.findall(text)
         if dated:
-            add('warn', 'instruction-drift', f'{len(dated)} dated rule(s); rewrite current rules and log history with `fl.py project decision`', name)
+            add('warn', 'instruction-drift', f'{len(dated)} dated rule(s); rewrite current rules and log history with `axonloop.py project decision`', name)
         if PERSONAL.search(text):
             add('warn', 'portability', 'Personal path or key reference in a tracked instruction file', name)
         for m in re.finditer(r'(?i)\b(?:max|limit|ceiling)\D{0,20}(\d+)\s*(?:agents|subagents)', text):
@@ -112,14 +114,14 @@ def check_settings():
     env = load(ENV)
     auto = env.get('mode') == 'autonomous'
     if auto:
-        import autonomy
+        from axonloop.core import autonomy
         miss = [n for n in autonomy.REQUIRED if n not in autonomy.granted(env)]
         if miss:
-            add('error', 'autonomy', 'Autonomous mode without the owner grants: ' + ', '.join(miss), 'fl.py autonomy request')
+            add('error', 'autonomy', 'Autonomous mode without the owner grants: ' + ', '.join(miss), 'axonloop.py autonomy request')
         if st.get('permissions', {}).get('ask'):
-            add('warn', 'autonomy', 'Autonomous mode has ask rules: a prompt would stop the run; rerun fl.py configure --mode autonomous --apply', rel(f))
+            add('warn', 'autonomy', 'Autonomous mode has ask rules: a prompt would stop the run; rerun axonloop.py configure --mode autonomous --apply', rel(f))
         if st.get('env', {}).get('AXONLOOP_MODE') != 'autonomous':
-            add('warn', 'autonomy', 'settings env lacks AXONLOOP_MODE=autonomous; rerun fl.py configure --apply', rel(f))
+            add('warn', 'autonomy', 'settings env lacks AXONLOOP_MODE=autonomous; rerun axonloop.py configure --apply', rel(f))
         for d in ('Bash(git push --force*)', 'Bash(git reset --hard*)', 'Read(**/.env)'):
             if d not in st.get('permissions', {}).get('deny', []):
                 add('error', 'autonomy', f'Autonomous mode must deny {d}', rel(f))
@@ -183,8 +185,8 @@ def check_root():
 
 def check_install():
     import os
-    from axonloop.paths import VERSION, ENGINE, P
-    import harness
+    from axonloop.paths import VERSION, P
+    from axonloop.core import harness
     pin = harness.version(ROOT) if (P / 'VERSION').is_file() else None
     if pin and pin != VERSION and not harness.is_source_repo(ROOT):
         add('warn', 'engine-pin', f'Project pins AxonLoop {pin} but engine {VERSION} is running')
@@ -194,13 +196,13 @@ def check_install():
         except (OSError, ValueError):
             ok = False
         if not ok:
-            add('warn', 'mcp', 'The axonloop MCP server is not registered in .mcp.json (agents fall back to fl.py)')
+            add('warn', 'mcp', 'The axonloop MCP server is not registered in .mcp.json (agents fall back to axonloop.py)')
     bin_dir = os.path.normcase(str(Path(os.environ.get('AXONLOOP_HOME') or Path.home() / '.axonloop') / 'bin'))
     if bin_dir not in [os.path.normcase(p.rstrip('\\/')) for p in os.environ.get('PATH', '').split(os.pathsep) if p]:
-        add('info', 'path', f'{bin_dir} is not on PATH: `axonloop` alone will not run (python .axonloop/fl.py always works)')
+        add('info', 'path', f'{bin_dir} is not on PATH: `axonloop` alone will not run (python .axonloop/axonloop.py always works)')
     if shutil.which('claude'):
         try:
-            import runner
+            from axonloop.scripts import runner
             ok, note = runner.trusted('claude')
             if not ok:
                 add('info', 'trust', note)

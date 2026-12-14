@@ -1,14 +1,13 @@
 """List, register or discover the AxonLoop projects on this machine (the dashboard hub shows every registered one).
 
-  python .axonloop/fl.py projects                 # list projects and dashboard status
-  python .axonloop/fl.py projects register [DIR]  # register this project (or DIR)
-  python .axonloop/fl.py projects scan DIR...     # find AxonLoop projects under DIR (3 levels) and register them
-  python .axonloop/fl.py projects --prune         # forget projects whose folder is gone
+  python .axonloop/axonloop.py projects                 # list projects and dashboard status
+  python .axonloop/axonloop.py projects register [DIR]  # register this project (or DIR)
+  python .axonloop/axonloop.py projects scan DIR...     # find AxonLoop projects under DIR (3 levels) and register them
+  python .axonloop/axonloop.py projects --prune         # forget projects whose folder is gone
 """
 import json, os, sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'core'))
-from registry import projects, forget, register, known
+from axonloop.core.registry import projects, forget, register, known
 from axonloop.paths import ROOT, is_project
 
 SKIP = {'node_modules', 'vendor', 'target', '.git', '.venv', 'dist', 'build', '__pycache__'}
@@ -20,7 +19,7 @@ def scan(base, depth=3):
         rel = Path(cur).relative_to(base)
         p = Path(cur)
         # skip the AxonLoop engine repo itself and throwaway temp projects (tests)
-        if (p / '.axonloop/fl.py').is_file() and not (p / 'src/axonloop/cli.py').is_file() and not p.name.startswith(('fl-', 'axonloop-tests-', 'tmp')):
+        if (p / '.axonloop/axonloop.py').is_file() and not (p / 'src/axonloop/cli.py').is_file() and not p.name.startswith(('fl-', 'axonloop-tests-', 'tmp')):
             found.append(p)
         dirs[:] = [d for d in dirs if d not in SKIP and not (d.startswith('.') and d != '.axonloop') and len(rel.parts) < depth]
     return found
@@ -42,7 +41,7 @@ def main() -> int:
                     register(root, root.name); out.append(str(root))
         print(json.dumps({'registered': out})); return 0
     if '--prune' in a:
-        import registry
+        from axonloop.core import registry
         gone = [r for r in registry._load() if not Path(r, '.axonloop').is_dir()]
         for root in gone:
             forget(root)

@@ -11,9 +11,7 @@ State: project .axonloop/runtime/update.json, machine $AXONLOOP_HOME/update-stat
 """
 import json, os, re, shutil, stat, subprocess, sys, time
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'core'))
-import harness
+from axonloop.core import harness
 from axonloop.paths import ENGINE, VERSION, ROOT, P, home, boot_argv, cli_env
 
 DAY, HOUR, STALE_LOCK = 24 * 3600, 3600, 30 * 60
@@ -222,12 +220,12 @@ def busy_reason():
     if lock_held():
         return 'update.lock held'
     try:
-        from task_manager import read
+        from axonloop.core.task_manager import read
         live = sorted(t['id'] for t in read()['tasks'].values() if t.get('status') == 'running' and t.get('lease'))
         if live:
             return 'live task lease: ' + ', '.join(live[:3])
-    except Exception:
-        return 'plan could not be read'
+    except Exception as e:
+        return 'plan could not be read (%s: %s)' % (type(e).__name__, str(e)[:120])
     for rel, what in (('runtime/runner/runner.json', 'runner'), ('runtime/dashboard.json', 'dashboard/hub')):
         d = harness.load_json(P / rel)
         if isinstance(d, dict) and alive(d.get('supervisor_pid') or d.get('pid')):
@@ -292,7 +290,8 @@ def install_version(repo, version, sha):
             return {'ok': False, 'reason': f'src/axonloop/VERSION says {declared or "nothing"}, tag says {version}'}
         env = {k: v for k, v in os.environ.items() if k != 'AXONLOOP_PROJECT'}
         env.update(PYTHONPATH=str(stage / 'src'), AXONLOOP_HOME=str(home()))
-        s = subprocess.run([sys.executable, '-m', 'axonloop', 'setup', '--keep-current'], cwd=str(stage), env=env, capture_output=True, text=True, timeout=180)
+        # --prune: the engine a project is pinned to, and the rollback target, stay installed
+        s = subprocess.run([sys.executable, '-m', 'axonloop', 'setup', '--keep-current', '--prune'], cwd=str(stage), env=env, capture_output=True, text=True, timeout=180)
         eng = final / 'axonloop'
         if s.returncode or not (eng / 'cli.py').is_file() or harness.version(eng) != version:
             return {'ok': False, 'reason': 'setup failed: ' + (s.stderr or s.stdout)[-200:]}
@@ -316,8 +315,8 @@ def install_version(repo, version, sha):
 # ---- re-pin -------------------------------------------------------------------------------------------------
 
 def doctor_ok():
-    fl = P / 'fl.py'
-    if not fl.is_file():
+    fl = next((P / n for n in ('axonloop.py', 'fl.py') if (P / n).is_file()), None)
+    if fl is None:
         return True
     try:
         return subprocess.run([sys.executable, str(fl), 'doctor'], cwd=str(ROOT), env=cli_env(), capture_output=True, text=True, timeout=180).returncode == 0

@@ -182,7 +182,7 @@ function DecisionsPage({project}) {
   return (
     <>
       <Section title="Owner decisions" sub={decisions.length + ' waiting'}>
-        <p className="tiny muted">These need your answer. Record a decision with the AxonLoop CLI in the project folder, for example <span className="mono">python .axonloop/fl.py task decision &lt;task-id&gt; …</span>. The workspace does not record decisions on your behalf.</p>
+        <p className="tiny muted">These need your answer. Record a decision with the AxonLoop CLI in the project folder, for example <span className="mono">python .axonloop/axonloop.py task decision &lt;task-id&gt; …</span>. The workspace does not record decisions on your behalf.</p>
         {decisions.length ? decisions.map(t => (
           <div key={t.id} className="taskmini">
             <div className="linehead"><span className="mono">{t.id}</span><StatusBadge status={statusOf(t.status)} label={statusLabel(t.status)} /></div>

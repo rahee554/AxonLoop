@@ -18,23 +18,23 @@ Produce a complete, numbered understanding of what the owner wants. Every later 
 - Record implied requirements as well. A spec that asks for "production-ready" implies tests, docs, CI and security review.
 
 ## 2. Inventory what exists
-- Run `python .axonloop/fl.py project scan` and read the manifests, README, CI and tests.
+- Run `python .axonloop/axonloop.py project scan` and read the manifests, README, CI and tests.
 - For each REF repository: list its modules, configuration, migrations, commands and tests, and its known weaknesses. Use a haiku repository-inspector agent for large trees. Treat references as read-only unless the owner says otherwise.
 
 ## 3. Find the gaps
 - Compare R# and C# with what exists and with what the stack can actually do. Step 5 (research) verifies anything uncertain.
-- List open questions. For each one, decide the most likely answer, record `fl.py project decision "..."`, and move on. Use `fl.py project ask` only for something only the owner can provide.
+- List open questions. For each one, decide the most likely answer, record `axonloop.py project decision "..."`, and move on. Use `axonloop.py project ask` only for something only the owner can provide.
 
 ## 4. Write it down
 - Save the lists in `docs/REQUIREMENTS.md`, numbered and with no prose padding.
 - Fill the profile (`.axonloop/docs/templates/profile.json`): scope (the full request in your own words), stack, constraints, acceptance (from A#), test_strategy, platforms and exclusions (from N#).
-- Run `python .axonloop/fl.py project onboard profile.json`.
-- Record the evidence for the gate: `python .axonloop/fl.py project-setup record requirements "R1 ...; R2 ...; C1 ...; N1 ...; assumptions ..."`.
+- Run `python .axonloop/axonloop.py project onboard profile.json`.
+- Record the evidence for the gate: `python .axonloop/axonloop.py project-setup record requirements "R1 ...; R2 ...; C1 ...; N1 ...; assumptions ..."`.
 
 ## Run the plan and add what is missing
 This skill may work on the plan, not only report on it.
-- **Find gaps:** before adding anything, run `python .axonloop/fl.py answer search "<topic>"` so you never add a duplicate. Look for work the plan misses: requirements with no task, changelog items to adapt, broken setup, missing docs or tests, findings from `project audit` and `answer health`.
-- **Add tasks:** write the missing tasks to `tasks.json`. Use the format in `.axonloop/docs/templates/`, and give each task acceptance criteria and dependencies. Add them with `python .axonloop/fl.py project import tasks.json`, then check with `project validate`. Never edit any `plan.json`.
-- **Change tasks:** use `project supersede OLD NEW --reason "..."` to replace a task that is outdated, and `project priority ID N` to change its priority. Use `fl.py project decision "..."` to record why.
+- **Find gaps:** before adding anything, run `python .axonloop/axonloop.py answer search "<topic>"` so you never add a duplicate. Look for work the plan misses: requirements with no task, changelog items to adapt, broken setup, missing docs or tests, findings from `project audit` and `answer health`.
+- **Add tasks:** write the missing tasks to `tasks.json`. Use the format in `.axonloop/docs/templates/`, and give each task acceptance criteria and dependencies. Add them with `python .axonloop/axonloop.py project import tasks.json`, then check with `project validate`. Never edit any `plan.json`.
+- **Change tasks:** use `project supersede OLD NEW --reason "..."` to replace a task that is outdated, and `project priority ID N` to change its priority. Use `axonloop.py project decision "..."` to record why.
 - **Run tasks:** take `ready` work the same way the runner does: `project claim ID AGENT`, do the work, then `project submit ID LEASE "evidence"`. Review and completion follow skill **project-run**. Do not start feature work while `project-setup status` still blocks.
 - **Report:** list the tasks you added, changed and finished.

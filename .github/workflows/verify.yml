@@ -5,6 +5,32 @@ on:
 permissions:
   contents: read
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Lint (syntax errors, undefined names, unused imports; blocks the build)
+        run: python -m pip install ruff && ruff check src tests tools
+      - name: Type check (advisory, does not block yet)
+        continue-on-error: true
+        run: python -m pip install mypy && mypy src/axonloop
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Coverage of the in-process tests (report only; end-to-end tests run the engine in child processes and are not counted)
+        run: |
+          python -m pip install coverage setuptools wheel
+          coverage run -m unittest discover -s tests
+          coverage report
   tests:
     strategy:
       fail-fast: false
@@ -34,7 +60,7 @@ jobs:
           ./axonloop setup
           cd "$proj"
           "$AXONLOOP_HOME/bin/axonloop" install . --apply
-          python3 .axonloop/fl.py status
+          python3 .axonloop/axonloop.py status
           "$AXONLOOP_HOME/bin/axonloop" version
       - uses: actions/setup-node@v4
       - run: node -e "const fs=require('fs'),p=require('path'),{execFileSync}=require('child_process');const w=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?w(p.join(d,e.name)):e.name.endsWith('.js')?[p.join(d,e.name)]:[]);for(const f of w('src/axonloop/dashboard/frontend'))execFileSync(process.execPath,['--check',f],{stdio:'inherit'})"

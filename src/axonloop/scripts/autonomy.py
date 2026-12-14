@@ -6,11 +6,9 @@
   autonomy.py status            show mode, grants and what is still needed
 """
 import argparse, json, sys
-from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'core'))
-from project import ROOT, ENV, load, atomic, read
-from autonomy import GRANTS, REQUIRED, granted, request_text
-from task_manager import now
+from axonloop.core.task_manager import ROOT, ENV, load, atomic, read
+from axonloop.core.autonomy import GRANTS, REQUIRED, granted, request_text
+from axonloop.core.task_manager import now
 
 REQ = ROOT / '.axonloop/project/autonomy-request.md'
 
@@ -43,7 +41,7 @@ def main():
     g = granted(env)
     print(json.dumps({'mode': env.get('mode'), 'granted': sorted(g), 'missing_required': [n for n in REQUIRED if n not in g],
                       'still_needed': [n for n in need if n not in g], 'request_file': str(REQ.relative_to(ROOT)) if REQ.exists() else None,
-                      'next': 'python .axonloop/fl.py configure --mode autonomous --apply' if all(n in g for n in REQUIRED) and env.get('mode') != 'autonomous' else None}, indent=2))
+                      'next': 'python .axonloop/axonloop.py configure --mode autonomous --apply' if all(n in g for n in REQUIRED) and env.get('mode') != 'autonomous' else None}, indent=2))
 
 
 if __name__ == '__main__':

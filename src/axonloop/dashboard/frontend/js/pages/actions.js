@@ -1,5 +1,5 @@
 // Actions: one-click owner actions (analyze the project or plan, setup checks, maintenance) and requests to the agent.
-// POST /api/actions/run {action}; the server runs only whitelisted fl.py commands (dashboard/actions.py).
+// POST /api/actions/run {action}; the server runs only whitelisted axonloop.py commands (dashboard/actions.py).
 import { h } from '../core/dom.js';
 import { icon } from '../components/icons.js';
 import { pageHead, card, empty } from '../components/ui.js';

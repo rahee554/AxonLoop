@@ -14,9 +14,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
-sys.path.insert(0, str(ROOT / 'src' / 'axonloop' / 'dashboard'))
-import workspace  # noqa: E402
-import workspace_ops  # noqa: E402
+from axonloop.dashboard import workspace  # noqa: E402
+from axonloop.dashboard import workspace_ops  # noqa: E402
 sys.path.insert(0, str(ROOT / 'tests'))
 from test_workspace import FakeHandler, jl  # noqa: E402
 
@@ -210,7 +209,7 @@ class OpsTest(unittest.TestCase):
     def test_settings_validation_with_fake_cli(self):
         fl = self.proj_root / '.axonloop'
         fl.mkdir()
-        (fl / 'fl.py').write_text('print("{}")', encoding='utf8')
+        (fl / 'axonloop.py').write_text('print("{}")', encoding='utf8')
         ran = []
         real = workspace_ops._run_fl
         workspace_ops._run_fl = lambda root, f, args, timeout=60: ran.append(args) or (0, '{}', '')

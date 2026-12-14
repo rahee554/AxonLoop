@@ -15,10 +15,8 @@ Every change regenerates .claude/settings.json and reads it back. A file the sys
 Start a new Claude Code session afterwards: a running session keeps the permissions it started with.
 """
 import json, subprocess, sys
-from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'core'))
 from axonloop.paths import ROOT, cli_argv, cli_env
-import perms
+from axonloop.core import perms
 
 
 def _configure(*args):

@@ -1,6 +1,6 @@
 # Requirement coverage (original vision)
 
-Paths are under `src/axonloop/` unless they start with `docs/` or the repo root. `fl` = `fl.py`.
+Paths are under `src/axonloop/` unless they start with `docs/` or the repo root. `fl` = `axonloop.py`.
 
 | Requirement | Status | Where |
 |---|---|---|
@@ -24,12 +24,12 @@ Paths are under `src/axonloop/` unless they start with `docs/` or the repo root.
 | Backups deleted after the next task passes | done | `core/quality_gate.py` `cleanup_backups` (auto after verified commit) |
 | Testing tracked: tested / testable / untested | done | `fl quality register/run/status`; `fl answer testing`; `project-testing` skill |
 | `.log` folder, old logs cleaned | done | `fl quality clean-logs`; `fl maintenance` (retention_days) |
-| Stray-file cleaner every 10 min / before commit | done | `scripts/clean-stray.py`; `scripts/maintenance.py`; commit pre-step |
+| Stray-file cleaner every 10 min / before commit | done | `scripts/clean_stray.py`; `scripts/maintenance.py`; commit pre-step |
 | Cheap-model screenshot testing (Playwright, low tokens) | done | `fast-browser-testing` skill, `visual-test-haiku` agent, `fl browser` |
 | Terminal answers for the AI (low-level, cheap) | done | `fl answer next/task/summary/tree/...`; `scripts/answer.py` |
 | Agents read low-level docs only | done | `docs/protocols/*.md` short, linked from CLAUDE.md |
 | Rust incremental builds and free space | partial | `build-optimization`, `rust-workflow` skills (guidance; no disk-cleanup script) |
-| VM / WSL / Docker / host compile strategy | partial | `build-optimization` skill; `scripts/analyze-resources.py` (no automatic benchmark) |
+| VM / WSL / Docker / host compile strategy | partial | `build-optimization` skill; `scripts/analyze_resources.py` (no automatic benchmark) |
 | Environment set up for the project | done | `fl environment [--apply --authorized]`; `environment-setup` skill |
 | Test findings -> critique -> plan fixers | done | `core/findings_manager.py`; `fl findings`; `fl answer findings/fixers` |
 | Run history | done | `fl answer runs`; test runs in state |

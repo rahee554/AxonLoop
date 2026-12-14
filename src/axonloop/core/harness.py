@@ -44,7 +44,7 @@ def assets(engine, agents=None, skills=None, source_repo=False):
     agents/skills: names to include (None = all). source_repo: the AxonLoop repo itself, which keeps its own
     maintainer AGENTS.md, .claude/ and dev launcher, so only the .axonloop/ side is managed there."""
     engine = Path(engine); out = {}
-    out['.axonloop/fl.py'] = engine / 'launcher/fl.py'
+    out['.axonloop/axonloop.py'] = engine / 'launcher/axonloop.py'
     out['.axonloop/.gitignore'] = engine / 'templates/axonloop.gitignore'
     for f in sorted((engine / 'docs/protocols').glob('*.md')):
         out['.axonloop/docs/protocols/' + f.name] = f
@@ -118,7 +118,7 @@ def record(dest, engine, files):
                                                  'updated_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())})
 
 
-MCP_ENTRY = {'command': 'python', 'args': ['.axonloop/fl.py', 'mcp']}
+MCP_ENTRY = {'command': 'python', 'args': ['.axonloop/axonloop.py', 'mcp']}
 
 
 def register_mcp(root):

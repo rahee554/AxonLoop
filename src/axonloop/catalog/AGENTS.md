@@ -5,15 +5,15 @@ This applies to every AI coding agent: Claude Code, Codex, Cursor, Copilot, Gemi
 AxonLoop is the project's management harness, not the application. Keep this file short: open a linked file only when your current step needs it.
 
 ## Always
-1. **Start with** `python .axonloop/fl.py project-setup status`.
-   - While setup is not complete, follow the **project-setup** skill: every step, in order. A step the project does not need is skipped with `fl.py project-setup skip STEP "why"` (research, environment, agents, skills only). No task is claimed, no runner started and no feature code written until `fl.py project-setup complete` succeeds. AxonLoop enforces this.
-   - Then run `python .axonloop/fl.py answer summary` and follow **project-run**.
-   - Anything AxonLoop does not cover: search online, act, and record it with `fl.py learn add` so the next project is easier.
-   - If `fl.py` says the engine is not installed ("no engine"): run `axonloop setup` from the AxonLoop repo (or `python .axonloop/fl.py vendor` for CI), then retry. Any other setup problem: `fl.py doctor` prints the fix; see the **axonloop-setup** skill and [install.md](.axonloop/docs/protocols/install.md).
-2. **Read the plan through `fl.py answer`** only. Change it through `fl.py project` only. Never open or edit `plan.json`.
+1. **Start with** `python .axonloop/axonloop.py project-setup status`.
+   - While setup is not complete, follow the **project-setup** skill: every step, in order. A step the project does not need is skipped with `axonloop.py project-setup skip STEP "why"` (research, environment, agents, skills only). No task is claimed, no runner started and no feature code written until `axonloop.py project-setup complete` succeeds. AxonLoop enforces this.
+   - Then run `python .axonloop/axonloop.py answer summary` and follow **project-run**.
+   - Anything AxonLoop does not cover: search online, act, and record it with `axonloop.py learn add` so the next project is easier.
+   - If `axonloop.py` says the engine is not installed ("no engine"): run `axonloop setup` from the AxonLoop repo (or `python .axonloop/axonloop.py vendor` for CI), then retry. Any other setup problem: `axonloop.py doctor` prints the fix; see the **axonloop-setup** skill and [install.md](.axonloop/docs/protocols/install.md).
+2. **Read the plan through `axonloop.py answer`** only. Change it through `axonloop.py project` only. Never open or edit `plan.json`.
 3. **Never stop halfway.** Missing work becomes a task that you delegate or do, then you resume. Stop only for a recorded, legitimate reason.
-   - **Never ask the owner** in autonomous mode: decide, record a `decision`, or block with `--kind owner-decision` and continue. See [autonomy.md](.axonloop/docs/protocols/autonomy.md). The question tool is disabled there: a question nobody answers is a stall, and repeating it is a loop.
-   - **Work comes first.** Tasks that are running or in review keep going while setup is finished alongside. A tool that refuses a write twice: stop retrying; read the file and change it with `python .axonloop/fl.py fileops ...`, or block the task.
+   - **Decide, do not ask.** Work out the intent from the project's scope, principles and earlier decisions (`axonloop.py answer policy`), take the reasonable option, record it with `axonloop.py project decision` and continue. Only money, credentials, legal and production impact go to the owner (`project ask --owner-only`); the Opus decision supervisor answers every other question, and your recommended option is the fallback. In autonomous mode never ask the owner at all: record a `decision`, or block with `--kind owner-decision`, and continue. See [autonomy.md](.axonloop/docs/protocols/autonomy.md). The question tool is disabled there: a question nobody answers is a stall, and repeating it is a loop.
+   - **Work comes first.** Tasks that are running or in review keep going while setup is finished alongside. A tool that refuses a write twice: stop retrying; read the file and change it with `python .axonloop/axonloop.py fileops ...`, or block the task.
    - **A failed review sends the task back for rework** (three failures block it for the owner). Review a task once, with evidence; never re-review work that has not changed.
 4. **Never claim** tests, reviews, commits or agent activity that did not happen. Real evidence or nothing.
 5. **Respect** existing user code, quotas in `environment.json`, file ownership and approval boundaries. No destructive Git, no push unless authorized, no production changes, no secrets.

@@ -4,7 +4,6 @@ The command comes only from `testing.command` in config/environment.json (a list
 would), else a detected default. The dashboard never accepts a command from a request.
 """
 import json, os, re, shlex, shutil, subprocess, sys, threading, time, uuid
-from pathlib import Path
 from axonloop.paths import ROOT, P
 
 DIR = P / 'runtime/test-runs'

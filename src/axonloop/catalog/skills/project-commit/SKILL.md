@@ -3,4 +3,4 @@ name: project-commit
 description: "Create scoped task or batch commits and retain backups until verified."
 ---
 
-Read git.md. Inspect status and diff before commit; confirm only approved task changes. Do not use blanket staging or force operations. Run fl.py quality commit with explicit IDs and message. Respect manual mode. Precommit maintenance protects retained snapshots. Verify commit SHA and tests; cleanup only after gate. On failure keep backups and report. Never push without separate authorization.
+Read git.md. Inspect status and diff before commit; confirm only approved task changes. Do not use blanket staging or force operations. Run axonloop.py quality commit with explicit IDs and message. Respect manual mode. Precommit maintenance protects retained snapshots. Verify commit SHA and tests; cleanup only after gate. On failure keep backups and report. Never push without separate authorization.
