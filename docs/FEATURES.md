@@ -43,7 +43,7 @@
 ## 2. Claim, review, complete
 | | |
 |---|---|
-| What | A task moves planned, running (lease), review, done. Review must be by someone other than the owner; completion needs a passing registered required test. |
+| What | A task moves planned, running (lease), review, done. Review must be by someone other than the owner; completion needs a passing registered required test. A review fails only for a defect that matters (everything else is a follow-up); after three failed reviews the engine asks the supervisor what next (one more round, split, change the acceptance, cancel). |
 | Agent | `P claim ID AGENT` (returns a lease; keep it private), `P submit ID LEASE "evidence"`, `P review ID REVIEWER pass/fail "evidence"`, `P complete ID`, `P release ID LEASE "reason"`, `P reopen ID "why"`. MCP: `task_start`, `task_finish` (outcome submit/release/block), `review_backlog` |
 | Owner | Board and Tasks pages show status; Quality shows open findings |
 | Data | `plan.json` (`tasks[].lease`, reviews, events). Verified failure: `P complete` without a test prints `No required test registered` |
@@ -91,7 +91,7 @@
 ## 8. Blockers
 | | |
 |---|---|
-| What | A running task is blocked with a kind: dependency, owner-decision, credentials, capacity, external. Owner-only kinds wait for the owner; others are self-fixable. |
+| What | A running task is blocked with a kind: dependency, owner-decision, credentials, capacity, external. Owner-only kinds wait for the owner; others are self-fixable. A credentials or external blocker that names a key or a tool lifts by itself once the key has a value or the tool is installed (section 22). Failed commands are matched against a playbook of known blockers. |
 | Agent | `P block ID LEASE "reason"`, `P import fixes.json`, `P attach-dep ID FIX`, `P unblock ID "resolution"`. MCP: `task_finish outcome=block`, `resolve_blockers` |
 | Owner | Blockers page |
 | Data | `plan.json` (`tasks[].blocker`) |
@@ -201,3 +201,11 @@ Agents: `.claude/skills/<name>/SKILL.md`, invoked by name (`/project-architect`)
 | Agent | `AX update check` shows current and latest; `AX update apply --dry-run` previews what changes in the project |
 | Owner | read `CHANGELOG.md` before updating |
 | Data | engine repo `CHANGELOG.md` |
+
+## 22. Files, env and commands for autonomous work (0.7.24)
+| | |
+|---|---|
+| What | Agents in autonomous mode cannot read or edit `.env`, and they stall on the same few failures: a missing tool, no dependencies, a stale config cache, a database that is down, a secret nobody supplied. AxonLoop handles these itself. **`envfile`** reads and updates `.env` without printing a value and, at every autonomous session start, creates it from `.env.example`, adds new keys, generates a Laravel `APP_KEY` and tells the agent what is missing. **`commands`** finds the project's Laravel, PHP, Rust, Node, Go and Python commands, checks what each needs, applies safe speed-ups and runs them: on failure it names the cause from a playbook of known blockers, applies a safe fix and retries once. **`fileops`** edits files exactly (regex, insert, TOML, many files at once) keeping CRLF. **`manifest`** records and compares file hashes. A credentials blocker lifts by itself once the key has a value. |
+| Agent | `AX envfile status|sync|set|need|example`, `AX commands list|check|fix|run NAME|diagnose|speed [--apply]|playbook`, `AX fileops replace|regex|ensure-line|insert-after|toml-set|batch ... [--dry-run]`, `AX manifest create|check --within|compare` |
+| Owner | fills in the secrets listed as `env_needs_owner_value` (the keys are in `.env`, empty); `.axonloop/config/commands.json` overrides a detected command (`{"commands": {"test": ["php", "artisan", "test", "--compact"]}}`) |
+| Data | `.axonloop/backups/envfile` and `fileops` (previous versions), `.axonloop/logs/cmd-*.log`, `.axonloop/runtime/command-times.json`, `.axonloop/runtime/manifest.json` |

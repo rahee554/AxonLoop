@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.7.24
+
+Autonomous file, env and command work: agents are denied `.env`, and they stall on the same few failures. These tools handle both.
+
+- **`axonloop envfile`.** Reads and updates `.env` files without printing a value. `status` and `list` name keys (missing, empty, placeholder, needs an owner value); `sync` creates `.env` from `.env.example` or adds the keys it lacks (never changing a value, keeping comments and line endings; a Laravel `APP_KEY` is generated); `set KEY --generate|--stdin|--from-env` (a secret-looking key refuses `--value`); `need KEY --note` for a new variable; `example` writes an example with secrets blanked.
+- **In autonomous mode this runs by itself** at every session start: `.env` is created or completed, kept out of git, and the session context lists what changed, placeholders, a stale config cache and `env_needs_owner_value`. Standard mode does not touch `.env`.
+- **`axonloop commands`.** Finds the project's commands (Laravel, PHP, Rust, Node, Go, Python, with `.axonloop/config/commands.json` overrides), `check` says what each needs (dependencies, `.env`, a local database that is down, tools not on PATH and where they were found, disk), `fix` does the auto-fixable part, `run NAME` runs a detected command with a log and non-interactive settings, `speed` lists speed-ups with their risk and `--apply` applies the safe ones.
+- **Laravel and Rust speed-ups.** Laravel: optimised autoloader, clearing a stale config cache (it freezes `env()`), SQLite-in-memory tests, parallel tests. Rust: `cargo check` as the edit loop, nextest, sccache, a faster linker, smaller debug info. Only `safe` ones are applied without being asked; `measure` and `tradeoff` ones are listed with the exact change.
+- **A playbook of blockers** (`commands playbook`, `commands diagnose`). A failed command is matched against about 20 known failures (missing tool, class not found, no `APP_KEY`, database down, PHP extension missing, linker missing, cargo file lock, locked file on Windows, network, out of memory, disk full, port taken, git lock, missing credentials ...). A safe fix is applied and the command retried once; anything else gets the cause, the fix and the blocker kind to record, so the agent parks the task and continues instead of looping.
+- **Blockers that clear themselves.** A `credentials` or `external` blocker whose reason names a key or a tool is lifted by autopilot once the key has a value in `.env` or the tool is installed. A reason that names nothing checkable still waits for the owner.
+- **`fileops` is stronger.** `regex`, `ensure-line`, `insert-after`, `insert-before`, `toml-set`, `diff`, `batch` (checked first, then written, all or nothing) and `--dry-run`; CRLF files stay CRLF; `.env` and key files are never printed.
+- **`axonloop manifest`.** `create`, `check [--within PATH]` (what changed, and what changed outside the task's files) and `compare A B [--text]` for folders or saved manifests; line-ending-only changes are reported separately.
+- **The review cap no longer waits for a person.** After three failed reviews the engine opens a question itself (reopen for one more round, split, change the acceptance, cancel; the first is recommended) and the decision supervisor answers it; answering unblocks the task. After two such rounds the question is owner-only. The review protocol now says to fail only for a defect that matters (acceptance, leak, unsafe write, wrong automatic action, missing tests), to turn everything else into follow-up tasks, and to check earlier findings first when re-reviewing.
+- **Docs and skills updated:** autonomy and command protocols, `docs/FEATURES.md`, the README, the agent contract, and the skills `laravel-workflow`, `rust-workflow`, `build-optimization`, `environment-setup`, `project-blocker`, `project-testing`, `project-run`, `project-commit`.
+
 ## 0.7.23
 
 Roadmap items R-01 to R-12 and R-47 to R-49 (see [ROADMAP.md](ROADMAP.md); the research behind it is in [docs/top-10.md](docs/top-10.md)).

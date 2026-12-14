@@ -3,7 +3,7 @@
 ```text
 src/axonloop/        the engine package (installed per machine by `setup`; see HARNESS.md)
   cli.py paths.py     `python -m axonloop <cmd>`; engine and project discovery
-  core/               plan engine and libraries (task manager, plan store, setup gate, perms, legacy migration, ...)
+  core/               plan engine and libraries (task manager, plan store, setup gate, perms, env files, project commands, blocker playbook, ...)
   scripts/            one module per command (`axonloop.py <cmd>` runs scripts/<cmd with - as _>.py)
   dashboard/          hub, per-project server, no-build frontend
   integrations/       Claude hooks and permission profiles

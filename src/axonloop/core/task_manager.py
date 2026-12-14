@@ -99,6 +99,20 @@ def transaction():
             c.execute('ROLLBACK');raise
     finally:c.close()
 
+def rework_cap(s,t,finding):
+    """A task whose review failed MAX_REWORK times does not wait for a person by default: the engine asks the question itself, with a
+    recommended option, so the decision supervisor (or autopilot) answers it and the task goes back for one more round. Answering any option
+    unblocks the task. After two such rounds the question is owner-only. Reviewers fail only for defects that matter (review.md), so the cap
+    is a safety net against cycling, not a hurdle."""
+    t['cap_rounds']=int(t.get('cap_rounds',0))+1;n=int(t.get('rework',0))
+    qs=s['questions'];qid=f"Q-{len(qs)+1:04d}"
+    qs[qid]={'id':qid,'question':f"{t['id']} failed review {n} times. What next?",'options':['Reopen for one more round: fix the findings, then a fresh reviewer re-checks those findings and anything new of the same severity','Split the task into smaller tasks','Change the acceptance so it matches what was built','Cancel the task'],
+             'recommended':0,'context':('Last finding: '+str(finding)[:1500]+' | Findings that are not defects in the acceptance, security or data (hardening, edge cases, style) belong in follow-up tasks, not in a fail.')[:4000],
+             'tasks':[t['id']],'asked_by':'engine','asked_at':now(),'status':'open',**({'owner_only':True} if t['cap_rounds']>=3 else {})}
+    t['blockers'].append({'at':now(),'reason':f"Failed review {n} times; question {qid} decides: one more round, split, change the acceptance or cancel. Last finding: "+str(finding)[:300],'kind':'owner-decision','fix':None,'resolved':False})
+    t['status']='blocked';event(s,'question',tasks=[t['id']],question=qid)
+
+
 def event(s,action,task=None,**details):
     """Append to the event log. The log lives in the events table: older events leave the loaded plan on their own (planstore.EVENT_WINDOW)."""
     s['events'].append(dict(at=now(),action=action,task=task,**details))
@@ -263,7 +277,7 @@ def main():
                 for k,tk in ts.items():
                     if tk['status']=='review' and any(r['verdict']=='fail' for r in {r['reviewer']:r for r in tk['reviews']}.values()):
                         tk['rework']=int(tk.get('rework',0))+1
-                        if tk['rework']>=MAX_REWORK:tk['blockers'].append({'at':now(),'reason':'Failed review repeatedly; the owner decides: change the acceptance, split the task or cancel it.','kind':'owner-decision','fix':None,'resolved':False});tk['status']='blocked'
+                        if tk['rework']>=MAX_REWORK:rework_cap(s,tk,'Failed review repeatedly.')
                         else:tk.update(status='planned',owner=None,lease=None)
                         healed.append(k)
                 result={'ok':True,'healed':healed}
@@ -422,8 +436,7 @@ def main():
                         # A failed review never leaves the task parked in review (the runner would loop on it): it goes back for rework,
                         # and after MAX_REWORK failed rounds it waits for the owner instead of cycling forever.
                         t['rework']=int(t.get('rework',0))+1;result['rework']=t['rework']
-                        if t['rework']>=MAX_REWORK:
-                            t['blockers'].append({'at':now(),'reason':f'Failed review {t["rework"]} times; the owner decides: change the acceptance, split the task or cancel it. Last finding: '+a.evidence[:300],'kind':'owner-decision','fix':None,'resolved':False});t['status']='blocked'
+                        if t['rework']>=MAX_REWORK:rework_cap(s,t,a.evidence)
                         else:t.update(status='planned',owner=None,lease=None)
                 elif c=='complete':
                     require(status=='review' and t['evidence'],'Submit evidence first');latest={r['reviewer']:r for r in t['reviews']};needed=quorum(load(ENV),t['risk']);require(len(latest)>=needed and all(r['verdict']=='pass' for r in latest.values()),'Review quorum not met or failed review remains');require(all(ts[d]['status']=='done' for d in t['deps']),'Unfinished dependency');

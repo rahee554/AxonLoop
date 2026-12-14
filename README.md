@@ -3,7 +3,7 @@
 <p align="center">
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT"></a>
 <a href="https://github.com/rahee554/AxonLoop/actions/workflows/verify.yml"><img src="https://github.com/rahee554/AxonLoop/actions/workflows/verify.yml/badge.svg" alt="CI status"></a>
-<img src="https://img.shields.io/badge/version-0.7.23-blue" alt="Version 0.7.23">
+<img src="https://img.shields.io/badge/version-0.7.24-blue" alt="Version 0.7.24">
 <img src="https://img.shields.io/badge/python-3.10%2B-blue?logo=python&logoColor=white" alt="Python 3.10+">
 <img src="https://img.shields.io/badge/dependencies-none-brightgreen" alt="No third-party dependencies">
 <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey" alt="Windows, Linux, macOS">
@@ -137,6 +137,7 @@ flowchart LR
 | **No duplicates, no chaos** | Imports reject duplicate tasks. Claims enforce model quotas, file ownership and a review-backlog limit. Leases reveal abandoned work. |
 | **Safe by default** | Standard permission mode asks before sensitive actions. Commits are task-scoped: no `git add -A`, no force push, no automatic push. A Bash guard catches unquoted redirects and mangled Windows paths before they litter your repo. |
 | **Fully autonomous** | The owner grants permissions once. Agents never ask: they decide, record decisions, block owner-only items and keep working until the plan is done. |
+| **Self-healing autonomy** | Agents cannot read `.env`, so AxonLoop keeps it in step with `.env.example` and reports key names only. A command runner for Laravel, Rust, Node, Go and Python names the cause of a failure, applies a safe fix and retries once; a missing secret becomes one owner request and lifts by itself when it is filled in. Includes speed-ups for Laravel and Rust, exact file edits and file manifests. |
 | **Autopilot** | Owner questions can be decided automatically (recommended option) or by a **decision-supervisor** agent. Cleared blockers unblock themselves and the runner continues. Toggles are on the Owner decisions and Blockers pages, or use `axonloop.py autopilot set`. |
 | **Fits the project** | Only the agents and skills that match the detected stack are installed. The setup gate makes the agent tailor them and write project-specific ones; plain copies do not pass. |
 | **Setup before work** | `project-setup` steps are ordered and verified. No task starts until requirements, research, dependencies, agents, skills, architecture, plan and lessons are done. |

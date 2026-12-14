@@ -64,6 +64,16 @@ try:
                         f"claim tasks or write feature code until `python .axonloop/axonloop.py project-setup complete` succeeds. Next step: {n.get('step')} "
                         f"({n.get('title')}). Missing: {'; '.join(n.get('missing', [])[:3])}. Do: {' | '.join(n.get('do', [])[:4])}")
         except Exception: pass
+        try:
+            from axonloop.core import autonomy as au
+            from axonloop.core.task_manager import load as ld, ENV as env_path
+            if au.is_autonomous(ld(env_path)):
+                # Agents are denied Read/Edit on .env in autonomous mode, so the engine keeps it in step with .env.example and tells them the state
+                # (key names only, never values), plus what the project's commands still need. See docs/AUTONOMY.md: envfile, commands.
+                from axonloop.core import envtools, projcmds
+                extra.update(envtools.brief(envtools.autosync(ROOT)) or {})
+                extra.update(projcmds.brief(ROOT) or {})
+        except (Exception, SystemExit): pass  # a refusal inside a helper (e.g. a UTF-16 .env) must not lose the rest of the context
         brief = {'project': st['project'].get('name'), 'onboarded': st['project'].get('onboarded'), 'counts': st['counts'], 'ready': st['ready'], **extra}
         print(json.dumps({'hookSpecificOutput': {'hookEventName': 'SessionStart', 'additionalContext': 'AxonLoop: ' + json.dumps(brief, separators=(',', ':')) + '. ' + hint}}))
     ev = x.get('hook_event_name')

@@ -16,7 +16,7 @@ COMMANDS = {
     'clean-stray': S + 'clean_stray.py', 'install': S + 'install.py', 'migrate': S + 'migrate.py', 'browser': S + 'browser.py',
     'import-markdown-tasks': S + 'import_markdown_tasks.py', 'analyze-project': S + 'analyze_project.py',
     'analyze-resources': S + 'analyze_resources.py', 'clean-logs': S + 'clean_logs.py', 'learn': S + 'learn.py', 'mcp': S + 'mcp_server.py',
-    'fileops': S + 'fileops.py', 'recommend': S + 'recommend.py', 'mode': S + 'mode.py', 'perms': S + 'perms.py', 'ecosystem': S + 'ecosystem.py', 'setup-agent': S + 'setup_agent.py', 'learning': 'core/learning.py', 'project-setup': S + 'project_setup.py', 'autopilot': S + 'autopilot.py', 'setup': S + 'engine.py', 'vendor': S + 'engine.py', 'version': S + 'engine.py',
+    'fileops': S + 'fileops.py', 'envfile': S + 'envfile.py', 'manifest': S + 'manifest.py', 'commands': S + 'commands.py', 'recommend': S + 'recommend.py', 'mode': S + 'mode.py', 'perms': S + 'perms.py', 'ecosystem': S + 'ecosystem.py', 'setup-agent': S + 'setup_agent.py', 'learning': 'core/learning.py', 'project-setup': S + 'project_setup.py', 'autopilot': S + 'autopilot.py', 'setup': S + 'engine.py', 'vendor': S + 'engine.py', 'version': S + 'engine.py',
 }
 ENGINE_CMDS = {'setup', 'vendor', 'version'}
 ALIASES = {'status': ('answer', ['summary']), 'task': ('project', []), 'test': ('quality', []), 'clean': ('maintenance', []),
@@ -24,7 +24,7 @@ ALIASES = {'status': ('answer', ['summary']), 'task': ('project', []), 'test': (
 HOOKS = {'lifecycle': 'integrations/claude/hooks/lifecycle.py', 'bash-guard': 'integrations/claude/hooks/bash_guard.py'}
 PROJECT_CMDS = {'project', 'answer', 'quality', 'findings', 'autonomy', 'configure', 'doctor', 'runner', 'agents', 'environment', 'maintenance',
                 'clean-stray', 'browser', 'import-markdown-tasks', 'analyze-project', 'analyze-resources', 'clean-logs',
-                'project-setup', 'autopilot', 'fileops', 'recommend', 'mode', 'perms', 'ecosystem', 'migrate'}
+                'project-setup', 'autopilot', 'fileops', 'envfile', 'manifest', 'commands', 'recommend', 'mode', 'perms', 'ecosystem', 'migrate'}
 # (label, argv, needs a project). argv None = a sub-prompt handled in _menu_action.
 MENU = [
     ('Dashboard (hub for every project)', ['dashboard'], True),

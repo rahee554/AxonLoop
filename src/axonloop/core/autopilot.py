@@ -141,11 +141,22 @@ def _decisions(s, cfg, out):
         (out['answered'] if ok else out['errors']).append(q['id'] if ok else f"{q['id']}: {msg}")
 
 
+def _self_cleared(b):
+    """A credentials/external blocker lifts by itself once what it waited for exists: the keys it names now have values in .env, the tool it
+    names is installed. Only a positive check counts; a reason that names nothing checkable stays blocked for the owner."""
+    try:
+        from axonloop.core import blockers
+        from axonloop.paths import ROOT
+        return blockers.cleared(b.get('reason', ''), b.get('kind', ''), ROOT) is True
+    except (Exception, SystemExit):
+        return False
+
+
 def _clearable(s, t):
     """True when every open blocker of a blocked task is cleared now."""
     ts = s['tasks']
     open_b = [b for b in t.get('blockers', []) if not b.get('resolved')]
-    if not open_b or any(b.get('kind') in NEVER_AUTO for b in open_b):
+    if not open_b or any(b.get('kind') in NEVER_AUTO and not _self_cleared(b) for b in open_b):
         return False
     if any(ts.get(dep, {}).get('status') != 'done' for dep in t['deps']):
         return False
